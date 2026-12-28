@@ -50,7 +50,7 @@
     }
     .card.clickable { cursor: pointer; transition: 0.15s; }
     .card.clickable:hover { border-color: var(--blue); transform: translateY(-1px); }
-    .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     .price { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; }
     .bull { background: rgba(0,210,138,0.15); color: var(--green); }
@@ -151,7 +151,7 @@
             <div class="list-item"><strong>ICICIBANK</strong><span class="badge neut">Range Squeeze</span></div>
             <div class="list-item"><strong>INFY</strong><span class="badge bear">Relative Weakness</span></div>
           </div>
-          <div class="note">Use Universal Search in Tab 2 to load any NSE/MCX symbol via Direct Data Feed.</div>
+          <div class="note">Use Universal Search in Tab 2 to load any NSE/MCX symbol (e.g. gold, crudeoil, reliance).</div>
         </div>
       </div>
     </section>
@@ -165,7 +165,7 @@
           <option value="BSE_INDEX|SENSEX">SENSEX</option>
           <option value="NSE_INDEX|Nifty Fin Service">FINNIFTY</option>
         </select>
-        <input id="customKey" placeholder="Or enter instrument key (e.g. NSE_EQ|...)" style="min-width:240px;" />
+        <input id="customKey" placeholder="Type gold, crudeoil, silver, reliance or key..." style="min-width:270px;" />
         <select id="tfSelect">
           <option value="1minute">1m</option>
           <option value="5minute" selected>5m</option>
@@ -226,7 +226,7 @@
           <option value="5minute" selected>5m</option>
         </select>
         <button class="btn" onclick="runReplay()">Calculate Today's Targets & SL</button>
-        <span class="badge bull">100% Non-Repainting Bar-Close Engine</span>
+        <span class="badge bull">Non-Repainting Bar-Close Engine</span>
       </div>
 
       <div class="power-bar">
@@ -317,15 +317,35 @@
       });
     }
 
+    async function resolveInstrumentKey(input) {
+      const val = input.trim();
+      if (!val) return document.getElementById("symbolSelect").value;
+      if (val.includes("|")) return val;
+
+      const sRes = await fetch(`${API}?mode=search&q=${encodeURIComponent(val)}`);
+      const sJson = await sRes.json();
+      const list = sJson?.data || [];
+      if (list.length > 0) {
+        const best = list.find(i => i.exchange === "MCX" && i.instrument_type === "FUT") || list[0];
+        if (best?.instrument_key) {
+          document.getElementById("customKey").value = best.instrument_key;
+          return best.instrument_key;
+        }
+      }
+      return val;
+    }
+
     let mainChartObj, subChartObj;
     async function loadIndexChart() {
-      const key = document.getElementById("customKey").value.trim() || document.getElementById("symbolSelect").value;
+      const rawInput = document.getElementById("customKey").value.trim();
+      document.getElementById("chartMeta").textContent = "Resolving symbol & loading candles...";
+      const key = await resolveInstrumentKey(rawInput);
       const tf = document.getElementById("tfSelect").value;
       const res = await fetch(`${API}?mode=candles&instrument_key=${encodeURIComponent(key)}&interval=${tf}`);
       const json = await res.json();
       const raw = (json?.data?.candles || []).slice().reverse();
       if (!raw.length) {
-        document.getElementById("chartMeta").textContent = "No intraday candles right now (Market closed)";
+        document.getElementById("chartMeta").textContent = `No intraday candles for ${key} (check symbol or market hours)`;
         return;
       }
 
@@ -380,7 +400,7 @@
         color: c.close >= magic[i].value ? "#00d28a" : "#ff4d6d"
       })));
 
-      document.getElementById("chartMeta").textContent = `${candles.length} candles loaded (Non-Repainting)`;
+      document.getElementById("chartMeta").textContent = `${key} • ${candles.length} candles loaded (Non-Repainting)`;
     }
 
     async function loadOptionPower() {
