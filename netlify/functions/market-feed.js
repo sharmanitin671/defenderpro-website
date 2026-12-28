@@ -11,7 +11,7 @@ export async function handler(event) {
   }
 
   const params = event.queryStringParameters || {};
-  const mode = params.mode || "spot"; // spot | candles | option_chain | quotes | search
+  const mode = params.mode || "spot";
   const indexParam = params.index || "NIFTY 50";
 
   const INSTRUMENT_MAP = {
@@ -30,12 +30,11 @@ export async function handler(event) {
   };
 
   try {
-    // 0. Universal Instrument Search (for MCX Gold, Crude Oil, NSE Stocks, etc.)
+    // 0. Universal Instrument Search (returns up to 20 matching symbols)
     if (mode === "search") {
       const q = (params.q || "").trim();
       if (!q) return { statusCode: 400, headers, body: JSON.stringify({ error: "Query missing" }) };
-
-      const url = `https://api.upstox.com/v2/instruments/search?query=${encodeURIComponent(q)}&limit=10`;
+      const url = `https://api.upstox.com/v2/instruments/search?query=${encodeURIComponent(q)}&page_number=1&records=20`;
       const res = await fetch(url, { headers: authHeaders });
       const json = await res.json();
       return { statusCode: 200, headers, body: JSON.stringify(json) };
@@ -64,10 +63,12 @@ export async function handler(event) {
       return { statusCode: 200, headers, body: JSON.stringify(json) };
     }
 
-    // 3. Intraday Historical Candles
+    // 3. Intraday Candles (Upstox V3 API: minutes/1, minutes/5, minutes/30)
     if (mode === "candles") {
-      const interval = params.interval || "1minute";
-      const url = `https://api.upstox.com/v2/historical-candle/intraday/${encodeURIComponent(instrumentKey)}/${interval}`;
+      const rawInt = params.interval || "5minute";
+      const intervalMap = { "1minute": "1", "3minute": "3", "5minute": "5", "15minute": "15", "30minute": "30" };
+      const num = intervalMap[rawInt] || "5";
+      const url = `https://api.upstox.com/v3/historical-candle/intraday/${encodeURIComponent(instrumentKey)}/minutes/${num}`;
       const res = await fetch(url, { headers: authHeaders });
       const json = await res.json();
       return { statusCode: 200, headers, body: JSON.stringify(json) };
