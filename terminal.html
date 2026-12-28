@@ -69,6 +69,23 @@
     .btn { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
     .btn.secondary { background: var(--panel-2); border-color: var(--border); }
 
+    /* Live Autocomplete Dropdown */
+    .search-wrap { position: relative; min-width: 290px; flex: 1; max-width: 420px; }
+    .search-wrap input { width: 100%; }
+    .dropdown {
+      position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      max-height: 280px; overflow-y: auto; z-index: 100; display: none;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .dropdown-item {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px;
+    }
+    .dropdown-item:last-child { border-bottom: none; }
+    .dropdown-item:hover { background: var(--panel-2); }
+    .dd-sub { font-size: 11px; color: var(--muted); }
+
     /* Charts */
     .chart-box { width: 100%; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0d131d; }
     .subchart-box { width: 100%; height: 140px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0d131d; margin-top: 10px; }
@@ -159,13 +176,18 @@
     <!-- 2. UNIVERSAL INDEX CHART (Defender Pro + Third Umpire) -->
     <section id="view-chart" class="view">
       <div class="toolbar">
-        <select id="symbolSelect">
+        <select id="symbolSelect" onchange="document.getElementById('customKey').value='';">
           <option value="NSE_INDEX|Nifty 50">NIFTY 50</option>
           <option value="NSE_INDEX|Nifty Bank">BANKNIFTY</option>
           <option value="BSE_INDEX|SENSEX">SENSEX</option>
           <option value="NSE_INDEX|Nifty Fin Service">FINNIFTY</option>
         </select>
-        <input id="customKey" placeholder="Type gold, crudeoil, silver, reliance or key..." style="min-width:270px;" />
+
+        <div class="search-wrap">
+          <input id="customKey" placeholder="Search symbol (gold, crude, reliance, nifty)..." autocomplete="off" oninput="onSearchInput(this.value)" />
+          <div id="searchDropdown" class="dropdown"></div>
+        </div>
+
         <select id="tfSelect">
           <option value="1minute">1m</option>
           <option value="5minute" selected>5m</option>
@@ -261,6 +283,7 @@
 
   <script>
     const API = "/.netlify/functions/market-feed";
+    let searchTimer = null;
 
     function switchTab(id, btn) {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -268,6 +291,54 @@
       document.getElementById("view-" + id).classList.add("active");
       btn.classList.add("active");
     }
+
+    // Live Autocomplete Search (like Upstox)
+    function onSearchInput(val) {
+      const dd = document.getElementById("searchDropdown");
+      clearTimeout(searchTimer);
+      if (!val || val.trim().length < 2 || val.includes("|")) {
+        dd.style.display = "none";
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API}?mode=search&q=${encodeURIComponent(val.trim())}`);
+          const json = await res.json();
+          const list = json?.data || [];
+          if (!list.length) {
+            dd.style.display = "none";
+            return;
+          }
+          dd.innerHTML = list.map(item => {
+            const sym = item.trading_symbol || item.name || "—";
+            const ex = item.exchange || "";
+            const seg = item.instrument_type || item.segment || "";
+            const key = item.instrument_key || "";
+            return `<div class="dropdown-item" onclick="selectSymbol('${key.replace(/'/g, "\\'")}', '${sym.replace(/'/g, "\\'")}')">
+              <div><strong>${sym}</strong><div class="dd-sub">${key}</div></div>
+              <span class="badge neut">${ex} ${seg}</span>
+            </div>`;
+          }).join("");
+          dd.style.display = "block";
+        } catch (e) {
+          dd.style.display = "none";
+        }
+      }, 280);
+    }
+
+    function selectSymbol(key, name) {
+      document.getElementById("customKey").value = key;
+      document.getElementById("searchDropdown").style.display = "none";
+      document.getElementById("chartMeta").textContent = `Selected: ${name} (${key})`;
+      loadIndexChart();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrap")) {
+        const dd = document.getElementById("searchDropdown");
+        if (dd) dd.style.display = "none";
+      }
+    });
 
     async function fetchSpot(name, elId) {
       try {
@@ -338,14 +409,14 @@
     let mainChartObj, subChartObj;
     async function loadIndexChart() {
       const rawInput = document.getElementById("customKey").value.trim();
-      document.getElementById("chartMeta").textContent = "Resolving symbol & loading candles...";
+      document.getElementById("chartMeta").textContent = "Loading candles...";
       const key = await resolveInstrumentKey(rawInput);
       const tf = document.getElementById("tfSelect").value;
       const res = await fetch(`${API}?mode=candles&instrument_key=${encodeURIComponent(key)}&interval=${tf}`);
       const json = await res.json();
       const raw = (json?.data?.candles || []).slice().reverse();
       if (!raw.length) {
-        document.getElementById("chartMeta").textContent = `No intraday candles for ${key} (check symbol or market hours)`;
+        document.getElementById("chartMeta").textContent = `No intraday candles for ${key} (check contract or market hours)`;
         return;
       }
 
