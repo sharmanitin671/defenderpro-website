@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defender Pro — Partner Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #0a0c10; color: #f1f5f9; }
+    .container { max-width: 1050px; margin: 0 auto; padding: 24px 16px; }
+    .card { background: #131720; border: 1px solid #262e3f; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+    .login-box { max-width: 390px; margin: 80px auto; text-align: center; }
+    input {
+      width: 100%; padding: 11px 13px; border-radius: 8px; margin-bottom: 12px;
+      border: 1px solid #2e374b; background: #0c0f15; color: #fff; font-size: 14px;
+    }
+    button {
+      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 14px;
+    }
+    .btn-red { background: #e11d48; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-gray { background: #334155; color: #fff; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 10px; border-bottom: 1px solid #262e3f; text-align: left; }
+    th { background: #1a202c; color: #94a3b8; }
+    .table-wrap { overflow-x: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <div id="loginBox" class="card login-box">
+    <h2 style="color:#f43f5e;">DEFENDER PRO</h2>
+    <p style="color:#94a3b8; font-size:14px;">Partner Academy Portal</p>
+    <input type="text" id="partnerCodeInput" placeholder="Partner Code (e.g. LUD101)" style="text-transform:uppercase;" />
+    <input type="password" id="partnerPinInput" placeholder="Login PIN" />
+    <button class="btn-red" style="width:100%;" onclick="partnerLogin()">Login</button>
+    <p id="errMsg" style="color:#f87171; font-size:13px; margin-top:10px;"></p>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="partnerDash" class="container hidden">
+    <div class="topbar">
+      <div>
+        <h2 style="margin:0; color:#f43f5e;" id="academyTitle">My Academy</h2>
+        <span style="color:#94a3b8; font-size:13px;">Partner Code: <b id="myCodeBadge"></b> | Total Students: <b id="myCount">0</b></span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-green" onclick="exportMyStudentsExcel()">Download My Students (.xlsx)</button>
+        <button class="btn-gray" onclick="loadMyStudents()">Refresh</button>
+        <button class="btn-red" onclick="location.reload()">Logout</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">My Registered Students</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student Name</th>
+              <th>Mobile</th>
+              <th>City</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="myStudentsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHLtZSU9jEkrblbNHotqU-WL_jXLRHZws",
+      authDomain: "defender-pro-b16ef.firebaseapp.com",
+      projectId: "defender-pro-b16ef",
+      storageBucket: "defender-pro-b16ef.firebasestorage.app",
+      messagingSenderId: "45859909554",
+      appId: "1:45859909554:web:674312ec9c83c8efbcfeab",
+      measurementId: "G-FCN9M74M82"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let loggedInCode = "";
+    let myStudents = [];
+
+    window.partnerLogin = async function () {
+      const code = document.getElementById("partnerCodeInput").value.trim().toUpperCase();
+      const pin = document.getElementById("partnerPinInput").value.trim();
+      const err = document.getElementById("errMsg");
+      err.innerText = "Verifying credentials...";
+
+      if (!code || !pin) {
+        err.innerText = "Please enter both Partner Code and PIN.";
+        return;
+      }
+
+      const snap = await getDocs(collection(db, "franchises"));
+      const match = snap.docs
+        .map(d => d.data())
+        .find(p =>
+          (p.status || "").toLowerCase() === "approved" &&
+          (p.code || "").trim().toUpperCase() === code &&
+          String(p.pin || "").trim() === pin
+        );
+
+      if (!match) {
+        err.innerText = "Invalid Partner Code, PIN, or access has been revoked.";
+        return;
+      }
+
+      loggedInCode = code;
+      document.getElementById("academyTitle").innerText = match.academyName || match.name || "Partner Academy";
+      document.getElementById("myCodeBadge").innerText = loggedInCode;
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("partnerDash").classList.remove("hidden");
+      loadMyStudents();
+    };
+
+    function formatDate(d) {
+      if (d?.createdAt?.toDate) return d.createdAt.toDate().toLocaleDateString("en-IN");
+      return d?.date || "-";
+    }
+
+    window.loadMyStudents = async function () {
+      // Re-verify partner is still active (if deleted by Admin, log out immediately)
+      const frSnap = await getDocs(collection(db, "franchises"));
+      const stillActive = frSnap.docs.some(d => {
+        const p = d.data();
+        return (p.status || "").toLowerCase() === "approved" && (p.code || "").trim().toUpperCase() === loggedInCode;
+      });
+
+      if (!stillActive) {
+        alert("Your partner access has been revoked by the Master Admin.");
+        location.reload();
+        return;
+      }
+
+      const snap = await getDocs(collection(db, "students"));
+      myStudents = snap.docs
+        .map(d => d.data())
+        .filter(s => (s.partnerCode || s.code || "").trim().toUpperCase() === loggedInCode);
+
+      document.getElementById("myCount").innerText = myStudents.length;
+      document.getElementById("myStudentsBody").innerHTML = myStudents.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${s.name || "-"}</td>
+          <td>${s.phone || s.mobile || "-"}</td>
+          <td>${s.city || "-"}</td>
+          <td>${formatDate(s)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No students registered under your code yet.</td></tr>`;
+    };
+
+    window.exportMyStudentsExcel = function () {
+      if (myStudents.length === 0) {
+        alert("No student data available to export.");
+        return;
+      }
+      const rows = myStudents.map((s, i) => ({
+        "Sr No": i + 1,
+        "Student Name": s.name || "",
+        "Mobile": s.phone || s.mobile || "",
+        "City": s.city || "",
+        "Partner Code": loggedInCode,
+        "Date": formatDate(s)
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "My Students");
+      XLSX.writeFile(wb, `DefenderPro_${loggedInCode}_Students_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    };
+  </script>
+</body>
+</html>

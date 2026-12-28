@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defender Pro — Web Terminal</title>
+  <link rel="icon" type="image/png" href="assets/defender-icon.png" />
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    body { background: #090d14; color: #f1f5f9; min-height: 100vh; overflow-x: hidden; }
+
+    /* Login Screen */
+    #loginView { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .login-box {
+      background: #111827; border: 1px solid #263147; border-radius: 14px;
+      padding: 30px; width: 100%; max-width: 400px; text-align: center;
+    }
+    .login-logo { display: flex; justify-content: center; margin-bottom: 10px; }
+    .login-logo img { height: 54px; width: 54px; object-fit: contain; border-radius: 10px; }
+    .login-box h2 { font-size: 26px; margin-bottom: 6px; letter-spacing: 1px; }
+    .login-box h2 span { color: #f43f5e; }
+    .login-box p { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    input, select {
+      padding: 9px 12px; border-radius: 8px;
+      border: 1px solid #2d3a54; background: #0b101b; color: #fff; font-size: 13px;
+    }
+    .login-box input { width: 100%; margin-bottom: 12px; padding: 11px 12px; font-size: 14px; }
+    .btn {
+      padding: 9px 15px; border: none; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 12px; transition: 0.2s;
+    }
+    .btn-red { background: #f43f5e; color: #fff; }
+    .btn-red:hover { background: #e11d48; }
+    .btn-green { background: #10b981; color: #052e16; }
+    .btn-green:hover { background: #34d399; }
+    .btn-blue { background: #0ea5e9; color: #082f49; }
+    .btn-blue:hover { background: #38bdf8; }
+    .btn-purple { background: #a855f7; color: #fff; }
+    .btn-purple:hover { background: #9333ea; }
+    .btn-outline { background: transparent; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-toggle.active { box-shadow: 0 0 0 2px #facc15; }
+    .err { color: #f87171; font-size: 13px; margin-top: 10px; }
+
+    /* Terminal Header */
+    #appView { display: none; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 10px 18px; background: #111827; border-bottom: 1px solid #1e293b;
+    }
+    .brand-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-bar img { height: 32px; width: 32px; object-fit: contain; border-radius: 6px; }
+    .brand-bar h1 { font-size: 19px; letter-spacing: 0.5px; }
+    .brand-bar h1 span { color: #f43f5e; }
+    .academy-badge {
+      background: rgba(244,63,94,0.14); color: #fda4af; border: 1px solid rgba(244,63,94,0.4);
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .live-pill {
+      background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.4);
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .user-info { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #94a3b8; }
+
+    /* Market Switcher Tabs + AI Sense / Follow Me Bar */
+    .market-tabs {
+      display: flex; justify-content: space-between; gap: 8px; padding: 8px 18px; background: #0d1320;
+      border-bottom: 1px solid #1e293b; flex-wrap: wrap; align-items: center;
+    }
+    .tab-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .m-tab {
+      padding: 7px 14px; border-radius: 8px; border: 1px solid #263147;
+      background: #111827; color: #94a3b8; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .m-tab.active { background: #f43f5e; color: #fff; border-color: #f43f5e; }
+
+    /* Studio Mode Drawer */
+    #studioPanel {
+      display: none; background: #0f172a; border-bottom: 1px solid #334155;
+      padding: 12px 18px;
+    }
+    .studio-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .zone-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .zone-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #1e293b; border: 1px solid #475569; border-radius: 8px;
+      padding: 5px 10px; font-size: 12px;
+    }
+    .zone-chip button {
+      background: none; border: none; color: #f87171; font-weight: 800; cursor: pointer;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+      padding: 12px 18px; background: #0f1522; border-bottom: 1px solid #1e293b;
+    }
+    .ctrl-grp { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-grp label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+
+    /* Coming Soon Card */
+    .coming-soon-wrap {
+      display: flex; justify-content: center; align-items: center;
+      min-height: 60vh; padding: 24px;
+    }
+    .coming-soon-box {
+      background: #111827; border: 1px solid #263147; border-radius: 16px;
+      padding: 46px 34px; text-align: center; max-width: 480px; width: 100%;
+    }
+    .coming-soon-pill {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(250,204,21,0.14); color: #facc15; border: 1px solid rgba(250,204,21,0.4);
+      font-size: 12px; font-weight: 800; letter-spacing: 0.6px; margin-bottom: 16px;
+    }
+    .coming-soon-box h2 { font-size: 26px; margin-bottom: 10px; }
+    .coming-soon-box p { color: #94a3b8; font-size: 14px; margin-bottom: 22px; }
+
+    /* Chart Panel */
+    .tv-chart-panel {
+      background: #0b101b; border: 1px solid #1e293b; border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .tv-toolbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 10px 14px; background: #111827; border-bottom: 1px solid #1e293b;
+    }
+
+    .panel {
+      background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 14px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .panel h3 { font-size: 13px; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.4px; }
+    .ltp-big { font-size: 26px; font-weight: 800; margin: 2px 0; }
+    .pos { color: #34d399; } .neg { color: #f87171; } .yel { color: #facc15; }
+
+    .lvl-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 10px; border-radius: 7px; font-size: 12px; background: #0b101b; margin-bottom: 5px;
+    }
+    .lvl-up { border-left: 3px solid #10b981; }
+    .lvl-watch { border-left: 3px solid #facc15; }
+    .lvl-risk { border-left: 3px solid #f43f5e; }
+
+    /* Indian Market Layout */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 18px 0; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .epm-box {
+      margin-top: 10px; padding: 10px; border-radius: 8px;
+      background: #0b101b; border: 1px solid #1e293b; font-size: 11px;
+    }
+    .epm-bar {
+      height: 7px; border-radius: 99px; background: linear-gradient(90deg, #10b981, #facc15, #f43f5e);
+      margin: 7px 0; position: relative;
+    }
+    .epm-dot {
+      width: 12px; height: 12px; border-radius: 50%; background: #fff;
+      border: 2px solid #0b101b; position: absolute; top: -2.5px; left: 50%; transform: translateX(-50%);
+    }
+    .table-wrap { margin: 14px 18px 24px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #1e293b; }
+    th { color: #94a3b8; font-size: 11px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+
+  <!-- Login View -->
+  <div id="loginView">
+    <div class="login-box">
+      <div class="login-logo">
+        <img src="assets/defender-icon.png" alt="Defender Pro Logo" />
+      </div>
+      <h2><span>DEFENDER</span> PRO</h2>
+      <p>Enter your Registered Mobile Number or Demo Key (e.g. DEMO-1234)</p>
+      <input type="text" id="loginPhone" placeholder="Mobile Number or DEMO-XXXX" />
+      <button class="btn btn-red" style="width:100%;" onclick="loginTerminal()">Launch Terminal</button>
+      <div id="loginErr" class="err"></div>
+    </div>
+  </div>
+
+  <!-- Terminal App -->
+  <div id="appView">
+    <header>
+      <div class="brand-bar">
+        <img src="assets/defender-icon.png" alt="Defender Pro" />
+        <h1><span>DEFENDER</span> PRO</h1>
+        <span id="academyBadge" class="academy-badge">DEFENDER PRO HQ</span>
+        <span id="feedStatus" class="live-pill">INDIAN MARKET: READY</span>
+      </div>
+      <div class="user-info">
+        <span id="studentLabel">Student</span>
+        <button class="btn btn-outline" style="padding:5px 10px;" onclick="logoutTerminal()">Logout</button>
+      </div>
+    </header>
+
+    <!-- Market Tabs + AI Sense / Follow Me / Studio Mode (No Overlap) -->
+    <div class="market-tabs">
+      <div class="tab-group">
+        <button class="m-tab active" id="tabIN" onclick="switchMarket('IN')">INDIAN MARKET</button>
+        <button class="m-tab" id="tabCR" onclick="switchMarket('CRYPTO')">CRYPTO (COMING SOON)</button>
+        <button class="m-tab" id="tabFX" onclick="switchMarket('FOREX')">FOREX (COMING SOON)</button>
+      </div>
+      <div class="tab-group">
+        <button class="btn btn-green btn-toggle active" id="btnAiSense" onclick="toggleAiSense()">AI SENSE: ON</button>
+        <button class="btn btn-blue btn-toggle" id="btnFollowMe" onclick="toggleFollowMe()">FOLLOW ME: OFF</button>
+        <button class="btn btn-purple" id="btnStudio" onclick="toggleStudioPanel()">STUDIO MODE (Fresh Chart)</button>
+      </div>
+    </div>
+
+    <!-- Studio Mode (Academy Owner / Mentor Zone Publishing) -->
+    <div id="studioPanel">
+      <div class="studio-row">
+        <div class="ctrl-grp">
+          <label>Zone Type (Educational)</label>
+          <select id="stZoneType">
+            <option value="SUPPORT">Support / Demand Zone</option>
+            <option value="RESISTANCE">Resistance / Supply Zone</option>
+            <option value="WATCH">Key Hurdle / Watch Level</option>
+          </select>
+        </div>
+        <div class="ctrl-grp">
+          <label>Price Level</label>
+          <input type="number" id="stZonePrice" placeholder="e.g. 135.50" step="0.05" style="width:120px;" />
+        </div>
+        <div class="ctrl-grp" style="flex:1; min-width:180px;">
+          <label>Short Educational Note</label>
+          <input type="text" id="stZoneNote" placeholder="e.g. 15-min Supply Zone" style="width:100%;" />
+        </div>
+        <button class="btn btn-purple" onclick="publishAcademyZone()">Publish to Students</button>
+        <span id="studioMsg" style="font-size:12px; color:#34d399;"></span>
+      </div>
+      <div class="zone-list" id="academyZoneChips"></div>
+    </div>
+
+    <!-- ===== 1. INDIAN MARKET VIEW ===== -->
+    <div id="viewIN">
+      <div class="controls">
+        <div class="ctrl-grp">
+          <label>Index</label>
+          <select id="inIndex">
+            <option value="NIFTY 50">NIFTY 50</option>
+            <option value="BANKNIFTY">BANKNIFTY</option>
+            <option value="FINNIFTY">FINNIFTY</option>
+            <option value="SENSEX">SENSEX</option>
+          </select>
+        </div>
+        <div class="ctrl-grp">
+          <label>Strike</label>
+          <input type="number" id="inStrike" value="25300" style="width:105px;" />
+        </div>
+        <div class="ctrl-grp">
+          <label>CE LTP (₹)</label>
+          <input type="number" id="ceLtpInput" value="126.40" step="0.05" style="width:105px;" />
+        </div>
+        <div class="ctrl-grp">
+          <label>PE LTP (₹)</label>
+          <input type="number" id="peLtpInput" value="121.15" step="0.05" style="width:105px;" />
+        </div>
+        <button class="btn btn-green" onclick="calcIndianSideBySide()">Calculate CE + PE Levels</button>
+        <button class="btn btn-blue" onclick="fetchLiveSpot()">Fetch Live Market Spot</button>
+        <span id="feedMsg" style="font-size:11px; color:#94a3b8;"></span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3 id="ceTitle">CALL — NIFTY 25300 CE</h3><span class="pos" style="font-weight:700;font-size:12px;">CE</span></div>
+          <div class="ltp-big pos" id="ceLtpShow">₹126.40</div>
+          <div class="lvl-row lvl-up"><span>Up Level 2 (T2)</span><b id="ceUp2" class="pos">—</b></div>
+          <div class="lvl-row lvl-up"><span>Up Level 1 (T1)</span><b id="ceUp1" class="pos">—</b></div>
+          <div class="lvl-row lvl-watch"><span>Level to Watch</span><b id="ceWatch" class="yel">—</b></div>
+          <div class="lvl-row lvl-risk"><span>Risk Level (SL)</span><b id="ceRisk" class="neg">—</b></div>
+          <div class="epm-box">
+            <div style="display:flex;justify-content:space-between;"><span>EPM RANGE</span><b id="ceEpmVal">—</b></div>
+            <div class="epm-bar"><div class="epm-dot"></div></div>
+            <div style="display:flex;justify-content:space-between;color:#94a3b8;"><span id="ceFloor">—</span><span id="ceCap">—</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3 id="peTitle">PUT — NIFTY 25300 PE</h3><span class="neg" style="font-weight:700;font-size:12px;">PE</span></div>
+          <div class="ltp-big neg" id="peLtpShow">₹121.15</div>
+          <div class="lvl-row lvl-up"><span>Up Level 2 (T2)</span><b id="peUp2" class="pos">—</b></div>
+          <div class="lvl-row lvl-up"><span>Up Level 1 (T1)</span><b id="peUp1" class="pos">—</b></div>
+          <div class="lvl-row lvl-watch"><span>Level to Watch</span><b id="peWatch" class="yel">—</b></div>
+          <div class="lvl-row lvl-risk"><span>Risk Level (SL)</span><b id="peRisk" class="neg">—</b></div>
+          <div class="epm-box">
+            <div style="display:flex;justify-content:space-between;"><span>EPM RANGE</span><b id="peEpmVal">—</b></div>
+            <div class="epm-bar"><div class="epm-dot"></div></div>
+            <div style="display:flex;justify-content:space-between;color:#94a3b8;"><span id="peFloor">—</span><span id="peCap">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:14px 18px 0;">
+        <div class="tv-chart-panel">
+          <div class="tv-toolbar">
+            <b id="inChartTitle" style="font-size:14px;">NIFTY 25300 CE — Live Terminal Chart</b>
+            <span id="modeBanner" style="font-size:11px;color:#34d399;font-weight:700;">Active Mode: AI SENSE (Defender Pro Setup)</span>
+          </div>
+          <div id="inChart" style="width:100%;height:380px;"></div>
+        </div>
+      </div>
+
+      <div class="panel table-wrap">
+        <h3 style="margin-bottom:8px;">Indian Market Signals Log</h3>
+        <table>
+          <thead><tr><th>Time</th><th>Index / Contract</th><th>Watch</th><th>Target 1</th><th>Target 2</th><th>Risk</th></tr></thead>
+          <tbody id="signalsBody">
+            <tr><td colspan="6" style="color:#64748b;text-align:center;">Calculate levels above to log today's setups.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== 2. CRYPTO COMING SOON ===== -->
+    <div id="viewCR" style="display:none;">
+      <div class="coming-soon-wrap">
+        <div class="coming-soon-box">
+          <div class="coming-soon-pill">COMING SOON</div>
+          <h2>Crypto Live Terminal</h2>
+          <p>We are currently focusing exclusively on the <b>Indian Market (NIFTY, BANKNIFTY, FINNIFTY &amp; SENSEX)</b>. Crypto live charts and order book will launch in the next phase.</p>
+          <button class="btn btn-red" onclick="switchMarket('IN')">Back to Indian Market</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 3. FOREX COMING SOON ===== -->
+    <div id="viewFX" style="display:none;">
+      <div class="coming-soon-wrap">
+        <div class="coming-soon-box">
+          <div class="coming-soon-pill">COMING SOON</div>
+          <h2>Forex &amp; Gold Terminal</h2>
+          <p>Forex &amp; XAUUSD live terminal integration is coming soon. Please use the <b>Indian Market</b> tab for active levels and academy zones.</p>
+          <button class="btn btn-red" onclick="switchMarket('IN')">Back to Indian Market</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, query, where, getDocs,
+      addDoc, deleteDoc, doc, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHLtZSU9jEkrblbNHotqU-WL_jXLRHZws",
+      authDomain: "defender-pro-b16ef.firebaseapp.com",
+      projectId: "defender-pro-b16ef",
+      storageBucket: "defender-pro-b16ef.firebasestorage.app",
+      messagingSenderId: "45859909554",
+      appId: "1:45859909554:web:674312ec9c83c8efbcfeab",
+      measurementId: "G-FCN9M74M82"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const DATA_FEED_URL = "/.netlify/functions/market-feed";
+
+    let firstLog = true;
+    let charts = {};
+    let aiSenseOn = true;
+    let followMeOn = false;
+    let academyZones = [];
+    let currentUserCode = "NITIN001";
+    let zonesUnsub = null;
+    let lastInLevels = null;
+
+    function createChartObj(containerId, height = 380) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      const chart = LightweightCharts.createChart(el, {
+        width: el.clientWidth || 800,
+        height,
+        layout: { background: { color: "#0b101b" }, textColor: "#94a3b8" },
+        grid: { vertLines: { color: "#1a2234" }, horzLines: { color: "#1a2234" } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#263147" },
+        rightPriceScale: { borderColor: "#263147" }
+      });
+      const series = chart.addCandlestickSeries({
+        upColor: "#10b981", downColor: "#f43f5e",
+        borderVisible: false, wickUpColor: "#10b981", wickDownColor: "#f43f5e"
+      });
+      window.addEventListener("resize", () => {
+        if (el.clientWidth > 0) chart.applyOptions({ width: el.clientWidth });
+      });
+      return { chart, series, lines: [], zoneLines: [] };
+    }
+
+    function clearPriceLines(cObj) {
+      if (!cObj) return;
+      (cObj.lines || []).forEach(l => cObj.series.removePriceLine(l));
+      cObj.lines = [];
+    }
+
+    function setPriceLines(cObj, watch, up1, up2, risk) {
+      if (!cObj) return;
+      clearPriceLines(cObj);
+      if (!aiSenseOn) return;
+      cObj.lines = [
+        cObj.series.createPriceLine({ price: parseFloat(up2), color: "#10b981", lineWidth: 1, lineStyle: 2, title: "AI UP 2" }),
+        cObj.series.createPriceLine({ price: parseFloat(up1), color: "#34d399", lineWidth: 1, lineStyle: 2, title: "AI UP 1" }),
+        cObj.series.createPriceLine({ price: parseFloat(watch), color: "#facc15", lineWidth: 2, lineStyle: 0, title: "AI WATCH" }),
+        cObj.series.createPriceLine({ price: parseFloat(risk), color: "#f43f5e", lineWidth: 1, lineStyle: 2, title: "AI RISK" })
+      ];
+    }
+
+    function renderAcademyZoneLines(cObj) {
+      if (!cObj) return;
+      (cObj.zoneLines || []).forEach(l => cObj.series.removePriceLine(l));
+      cObj.zoneLines = [];
+      if (!followMeOn) return;
+      academyZones.forEach(z => {
+        const clr = z.type === "RESISTANCE" ? "#a855f7" : z.type === "WATCH" ? "#38bdf8" : "#22c55e";
+        cObj.zoneLines.push(
+          cObj.series.createPriceLine({
+            price: parseFloat(z.price),
+            color: clr,
+            lineWidth: 2,
+            lineStyle: 1,
+            title: `${z.type}: ${z.note || "Zone"}`
+          })
+        );
+      });
+    }
+
+    function genMockCandles(basePrice, count = 70, stepSec = 300) {
+      const now = Math.floor(Date.now() / 1000);
+      let price = basePrice * 0.985;
+      const data = [];
+      for (let i = count; i > 0; i--) {
+        const vol = basePrice * 0.007;
+        const open = price;
+        const close = open + (Math.random() - 0.48) * vol;
+        data.push({
+          time: now - i * stepSec,
+          open, high: Math.max(open, close) + Math.random() * vol * 0.4,
+          low: Math.min(open, close) - Math.random() * vol * 0.4, close
+        });
+        price = close;
+      }
+      return data;
+    }
+
+    // ---- MUTUALLY EXCLUSIVE MODES (NO OVERLAP) ----
+    window.toggleAiSense = function () {
+      aiSenseOn = true;
+      followMeOn = false;
+      document.getElementById("studioPanel").style.display = "none";
+      document.getElementById("btnAiSense").innerText = "AI SENSE: ON";
+      document.getElementById("btnAiSense").classList.add("active");
+      document.getElementById("btnFollowMe").innerText = "FOLLOW ME: OFF";
+      document.getElementById("btnFollowMe").classList.remove("active");
+      document.getElementById("modeBanner").innerText = "Active Mode: AI SENSE (Defender Pro Setup)";
+      document.getElementById("modeBanner").style.color = "#34d399";
+
+      if (charts.in) {
+        renderAcademyZoneLines(charts.in);
+        if (lastInLevels) setPriceLines(charts.in, lastInLevels.w, lastInLevels.u1, lastInLevels.u2, lastInLevels.r);
+      }
+    };
+
+    window.toggleFollowMe = function () {
+      followMeOn = true;
+      aiSenseOn = false;
+      document.getElementById("studioPanel").style.display = "none";
+      document.getElementById("btnFollowMe").innerText = "FOLLOW ME: ON";
+      document.getElementById("btnFollowMe").classList.add("active");
+      document.getElementById("btnAiSense").innerText = "AI SENSE: OFF";
+      document.getElementById("btnAiSense").classList.remove("active");
+      document.getElementById("modeBanner").innerText = "Active Mode: FOLLOW ME (Mentor Zones Only)";
+      document.getElementById("modeBanner").style.color = "#38bdf8";
+
+      if (charts.in) {
+        clearPriceLines(charts.in);
+        renderAcademyZoneLines(charts.in);
+      }
+    };
+
+    window.toggleStudioPanel = function () {
+      const el = document.getElementById("studioPanel");
+      const opening = el.style.display !== "block";
+      el.style.display = opening ? "block" : "none";
+
+      if (opening) {
+        aiSenseOn = false;
+        followMeOn = true;
+        document.getElementById("btnAiSense").innerText = "AI SENSE: OFF";
+        document.getElementById("btnAiSense").classList.remove("active");
+        document.getElementById("btnFollowMe").innerText = "FOLLOW ME: ON";
+        document.getElementById("btnFollowMe").classList.add("active");
+        document.getElementById("modeBanner").innerText = "Active Mode: STUDIO MODE (Fresh Chart — Mentor View)";
+        document.getElementById("modeBanner").style.color = "#c084fc";
+
+        if (charts.in) {
+          clearPriceLines(charts.in);
+          renderAcademyZoneLines(charts.in);
+        }
+      }
+    };
+
+    function subscribeAcademyZones(code) {
+      if (zonesUnsub) zonesUnsub();
+      const q = query(collection(db, "academyZones"), where("partnerCode", "==", code));
+      zonesUnsub = onSnapshot(q, (snap) => {
+        academyZones = [];
+        snap.forEach(d => academyZones.push({ id: d.id, ...d.data() }));
+        renderZoneChips();
+        renderAcademyZoneLines(charts.in);
+      });
+    }
+
+    function renderZoneChips() {
+      const box = document.getElementById("academyZoneChips");
+      if (academyZones.length === 0) {
+        box.innerHTML = `<span style="font-size:11px;color:#64748b;">No mentor zones published yet for ${currentUserCode}.</span>`;
+        return;
+      }
+      box.innerHTML = academyZones.map(z => `
+        <span class="zone-chip">
+          <b>${z.type}</b> @ ${z.price} ${z.note ? "· " + z.note : ""}
+          <button title="Delete Zone" onclick="deleteAcademyZone('${z.id}')">&times;</button>
+        </span>
+      `).join("");
+    }
+
+    window.publishAcademyZone = async function () {
+      const type = document.getElementById("stZoneType").value;
+      const price = parseFloat(document.getElementById("stZonePrice").value);
+      const note = document.getElementById("stZoneNote").value.trim();
+      const msg = document.getElementById("studioMsg");
+      if (!price || isNaN(price)) { msg.innerText = "Enter valid price."; return; }
+      try {
+        await addDoc(collection(db, "academyZones"), {
+          partnerCode: currentUserCode,
+          type,
+          price,
+          note,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("stZonePrice").value = "";
+        document.getElementById("stZoneNote").value = "";
+        msg.innerText = "Published to mapped students!";
+        setTimeout(() => (msg.innerText = ""), 2500);
+      } catch {
+        msg.innerText = "Publish error.";
+      }
+    };
+
+    window.deleteAcademyZone = async function (id) {
+      try { await deleteDoc(doc(db, "academyZones", id)); } catch {}
+    };
+
+    // ---- DIRECT DATA FEED SPOT FETCH ----
+    window.fetchLiveSpot = async function () {
+      const msg = document.getElementById("feedMsg");
+      const idx = document.getElementById("inIndex").value;
+      try {
+        msg.innerText = "Connecting to Direct Data Feed...";
+        const res = await fetch(`${DATA_FEED_URL}?index=${encodeURIComponent(idx)}`);
+        if (!res.ok) throw new Error("Feed offline");
+        const data = await res.json();
+        if (data && data.ltp) {
+          const step = idx === "BANKNIFTY" || idx === "SENSEX" ? 100 : 50;
+          document.getElementById("inStrike").value = Math.round(data.ltp / step) * step;
+          msg.innerText = `Live ${idx}: ₹${data.ltp}`;
+          document.getElementById("feedStatus").innerText = `LIVE FEED: ${idx}`;
+        } else {
+          msg.innerText = "No tick received yet.";
+        }
+      } catch {
+        msg.innerText = "Connect Direct Data Feed proxy on Netlify to enable live ticks.";
+      }
+    };
+
+    // ---- LOGIN ----
+    window.loginTerminal = async function () {
+      const phone = document.getElementById("loginPhone").value.trim();
+      const err = document.getElementById("loginErr");
+      err.innerText = "";
+      if (!phone) { err.innerText = "Please enter your mobile number or Demo Key."; return; }
+      try {
+        if (phone.toUpperCase().startsWith("DEMO-")) {
+          const dSnap = await getDocs(query(collection(db, "demoKeys"), where("key", "==", phone.toUpperCase())));
+          if (dSnap.empty) { err.innerText = "Invalid Demo Key."; return; }
+          const demo = dSnap.docs[0].data();
+          const exp = demo.expiryDate.toDate();
+          if (new Date() > exp) { err.innerText = `Demo expired on ${exp.toLocaleDateString("en-IN")}.`; return; }
+          localStorage.setItem("dp_student", JSON.stringify({
+            name: `${demo.name} (Demo till ${exp.toLocaleDateString("en-IN")})`,
+            code: "NITIN001", academyName: "Defender Pro Demo", isDemo: true
+          }));
+          showTerminal(); return;
+        }
+        const snap = await getDocs(query(collection(db, "students"), where("phone", "==", phone)));
+        if (snap.empty) { err.innerText = "Mobile number not found."; return; }
+        const s = snap.docs[0].data();
+        const code = (s.partnerCode || "NITIN001").toUpperCase();
+        localStorage.setItem("dp_student", JSON.stringify({ name: s.name, code, academyName: s.academyName || "Defender Pro HQ", isDemo: false }));
+        showTerminal();
+      } catch { err.innerText = "Login error. Try again."; }
+    };
+
+    function showTerminal() {
+      const raw = localStorage.getItem("dp_student");
+      if (!raw) return;
+      const u = JSON.parse(raw);
+      currentUserCode = (u.code || "NITIN001").toUpperCase();
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appView").style.display = "block";
+      document.getElementById("academyBadge").innerText = u.isDemo ? "DEMO ACCESS" : `DEFENDER PRO (${currentUserCode})`;
+      document.getElementById("studentLabel").innerText = u.name;
+      calcIndianSideBySide();
+      subscribeAcademyZones(currentUserCode);
+    }
+
+    window.logoutTerminal = function () {
+      if (zonesUnsub) zonesUnsub();
+      localStorage.removeItem("dp_student");
+      location.reload();
+    };
+
+    // ---- MARKET SWITCHER ----
+    window.switchMarket = function (m) {
+      document.getElementById("viewIN").style.display = m === "IN" ? "block" : "none";
+      document.getElementById("viewCR").style.display = m === "CRYPTO" ? "block" : "none";
+      document.getElementById("viewFX").style.display = m === "FOREX" ? "block" : "none";
+      document.getElementById("tabIN").className = "m-tab" + (m === "IN" ? " active" : "");
+      document.getElementById("tabCR").className = "m-tab" + (m === "CRYPTO" ? " active" : "");
+      document.getElementById("tabFX").className = "m-tab" + (m === "FOREX" ? " active" : "");
+
+      const status = document.getElementById("feedStatus");
+      if (m === "IN") { status.innerText = "INDIAN MARKET: READY"; setTimeout(calcIndianSideBySide, 50); }
+      if (m === "CRYPTO") { status.innerText = "CRYPTO: COMING SOON"; }
+      if (m === "FOREX") { status.innerText = "FOREX: COMING SOON"; }
+    };
+
+    // ---- INDIAN MARKET ----
+    window.calcIndianSideBySide = function () {
+      const idx = document.getElementById("inIndex").value;
+      const strike = document.getElementById("inStrike").value;
+      const ceLtp = parseFloat(document.getElementById("ceLtpInput").value) || 0;
+      const peLtp = parseFloat(document.getElementById("peLtpInput").value) || 0;
+
+      const fill = (p, ltp, label) => {
+        const w = (ltp * 1.065).toFixed(2), u1 = (ltp * 1.30).toFixed(2), u2 = (ltp * 1.53).toFixed(2), r = (ltp * 0.77).toFixed(2);
+        const epm = (ltp * 0.62).toFixed(2);
+        document.getElementById(p + "LtpShow").innerText = `₹${ltp.toFixed(2)}`;
+        document.getElementById(p + "Watch").innerText = `₹${w}`;
+        document.getElementById(p + "Up1").innerText = `₹${u1}`;
+        document.getElementById(p + "Up2").innerText = `₹${u2}`;
+        document.getElementById(p + "Risk").innerText = `₹${r}`;
+        document.getElementById(p + "EpmVal").innerText = `±₹${epm}`;
+        document.getElementById(p + "Floor").innerText = `Floor: ₹${Math.max(0.05, ltp - epm).toFixed(2)}`;
+        document.getElementById(p + "Cap").innerText = `Cap: ₹${(ltp + parseFloat(epm)).toFixed(2)}`;
+        document.getElementById(p + "Title").innerText = `${label} — ${idx} ${strike} ${p.toUpperCase()}`;
+        return { w, u1, u2, r };
+      };
+      const ce = fill("ce", ceLtp, "CALL");
+      const pe = fill("pe", peLtp, "PUT");
+      lastInLevels = ce;
+
+      document.getElementById("inChartTitle").innerText = `${idx} ${strike} CE — Live Terminal Chart`;
+      if (!charts.in) charts.in = createChartObj("inChart", 380);
+      charts.in.series.setData(genMockCandles(ceLtp, 70, 300));
+      setPriceLines(charts.in, ce.w, ce.u1, ce.u2, ce.r);
+      renderAcademyZoneLines(charts.in);
+      charts.in.chart.timeScale().fitContent();
+
+      const tbody = document.getElementById("signalsBody");
+      if (firstLog) { tbody.innerHTML = ""; firstLog = false; }
+      const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      tbody.insertAdjacentHTML("afterbegin", `
+        <tr><td>${now}</td><td><b>${idx} ${strike} CE</b></td><td class="yel">₹${ce.w}</td><td class="pos">₹${ce.u1}</td><td class="pos">₹${ce.u2}</td><td class="neg">₹${ce.r}</td></tr>
+        <tr><td>${now}</td><td><b>${idx} ${strike} PE</b></td><td class="yel">₹${pe.w}</td><td class="pos">₹${pe.u1}</td><td class="pos">₹${pe.u2}</td><td class="neg">₹${pe.r}</td></tr>
+      `);
+    };
+
+    showTerminal();
+  </script>
+</body>
+</html>

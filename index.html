@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEFENDER PRO — A Magical World of Profit</title>
+  <link rel="icon" type="image/png" href="assets/defender-icon.png" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    body { background: #0a0c10; color: #f1f5f9; line-height: 1.6; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Navbar */
+    nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 18px 6%; border-bottom: 1px solid #1e2433; background: rgba(10,12,16,0.95);
+      position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 12px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 22px; font-weight: 800; letter-spacing: 1px;
+    }
+    .brand img {
+      height: 36px; width: 36px; object-fit: contain; border-radius: 6px;
+    }
+    .brand span { color: #f43f5e; }
+    .nav-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 14px; transition: 0.2s; display: inline-block;
+    }
+    .btn-red { background: #f43f5e; color: #fff; }
+    .btn-red:hover { background: #e11d48; }
+    .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+    .btn-dark:hover { background: #334155; }
+
+    /* Hero */
+    .hero { text-align: center; padding: 80px 6% 65px; max-width: 900px; margin: 0 auto; }
+    .pill {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.35);
+      font-size: 13px; font-weight: 600; margin-bottom: 22px;
+    }
+    .hero-logo {
+      display: flex; justify-content: center; margin-bottom: 14px;
+    }
+    .hero-logo img {
+      height: 92px; width: 92px; object-fit: contain; border-radius: 14px;
+    }
+    .hero h1 { font-size: clamp(38px, 7vw, 68px); font-weight: 900; letter-spacing: 2px; line-height: 1.05; }
+    .hero h1 span { color: #f43f5e; }
+    .tagline { color: #facc15; font-size: 22px; font-weight: 700; margin: 14px 0 18px; }
+    .hero p { color: #94a3b8; font-size: 16px; max-width: 680px; margin: 0 auto 30px; }
+    .hero-btns { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
+    /* Sections */
+    section { padding: 60px 6%; max-width: 1180px; margin: 0 auto; }
+    .sec-title { text-align: center; margin-bottom: 38px; }
+    .sec-title h2 { font-size: 32px; margin-bottom: 8px; }
+    .sec-title p { color: #94a3b8; font-size: 15px; }
+
+    /* Grid Cards */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .card {
+      background: #131720; border: 1px solid #262e3f; border-radius: 14px; padding: 24px;
+    }
+    .card h3 { color: #f8fafc; margin-bottom: 10px; font-size: 18px; }
+    .card p { color: #94a3b8; font-size: 14px; }
+    .accent { color: #f43f5e; font-weight: 700; }
+
+    /* Highlights Band */
+    .stats-band {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+      background: #131720; border: 1px solid #262e3f; border-radius: 14px; padding: 28px; text-align: center;
+    }
+    .stat-val { font-size: 26px; font-weight: 800; color: #f43f5e; }
+    .stat-lbl { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid #1e2433; padding: 28px 6%; text-align: center;
+      color: #64748b; font-size: 13px; margin-top: 40px;
+    }
+    footer a { color: #94a3b8; margin: 0 8px; }
+    footer a:hover { color: #f43f5e; }
+    .footer-brand {
+      display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; margin-right: 4px;
+    }
+    .footer-brand img {
+      height: 20px; width: 20px; object-fit: contain; border-radius: 4px;
+    }
+    .disclaimer { max-width: 780px; margin: 12px auto 0; font-size: 12px; color: #475569; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; justify-content: center; align-items: center; padding: 16px; z-index: 999;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #131720; border: 1px solid #2e374b; border-radius: 14px;
+      padding: 26px; width: 100%; max-width: 450px; position: relative; max-height: 92vh; overflow-y: auto;
+    }
+    .modal h3 { color: #f43f5e; margin-bottom: 6px; font-size: 20px; }
+    .modal p.sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+    .close-btn {
+      position: absolute; top: 14px; right: 16px; background: none; border: none;
+      color: #94a3b8; font-size: 22px; cursor: pointer;
+    }
+    input {
+      width: 100%; padding: 11px 13px; border-radius: 8px; margin-bottom: 12px;
+      border: 1px solid #2e374b; background: #0c0f15; color: #fff; font-size: 14px;
+    }
+    .msg-ok { color: #4ade80; font-size: 13px; margin-top: 10px; }
+    .msg-err { color: #f87171; font-size: 13px; margin-top: 10px; }
+
+    /* City Lookup Box */
+    .partner-box {
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; display: none;
+    }
+    .partner-found {
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.45); color: #d1fae5;
+    }
+    .partner-hq {
+      background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.4); color: #ffe4e6;
+    }
+    .partner-box b { display: block; font-size: 14px; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav>
+    <div class="brand">
+      <img src="assets/defender-icon.png" alt="Defender Pro Logo" />
+      <div><span>DEFENDER</span> PRO</div>
+    </div>
+    <div class="nav-btns">
+      <a href="partner.html" class="btn btn-dark">Partner Login</a>
+      <a href="terminal.html" class="btn btn-red">Launch Web Terminal</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <div class="pill">● 100% Browser-Based Live Terminal — Zero Installation Required</div>
+    <div class="hero-logo">
+      <img src="assets/defender-icon.png" alt="Defender Pro" />
+    </div>
+    <h1><span>DEFENDER</span> PRO</h1>
+    <div class="tagline">A Magical World of Profit</div>
+    <p>
+      A next-generation web trading terminal and educational ecosystem built for stock market institutes and serious traders.
+      White-labeled automatically with your Academy Name, direct web access, and secure partner management.
+    </p>
+    <div class="hero-btns">
+      <a href="terminal.html" class="btn btn-red">LAUNCH WEB TERMINAL</a>
+      <button class="btn btn-dark" onclick="openModal('studentModal')">NEW STUDENT REGISTER</button>
+      <button class="btn btn-dark" onclick="openModal('franchiseModal')">PARTNER / FRANCHISE INQUIRY</button>
+    </div>
+  </div>
+
+  <!-- Highlights Band -->
+  <section style="padding-top: 10px;">
+    <div class="stats-band">
+      <div>
+        <div class="stat-val">Zero Install</div>
+        <div class="stat-lbl">Runs Directly in Browser</div>
+      </div>
+      <div>
+        <div class="stat-val">Auto White-Label</div>
+        <div class="stat-lbl">Academy Name Inside Terminal</div>
+      </div>
+      <div>
+        <div class="stat-val">City-Exclusive</div>
+        <div class="stat-lbl">1 Partner Per Area / City</div>
+      </div>
+      <div>
+        <div class="stat-val">Excel Reports</div>
+        <div class="stat-lbl">Instant .xlsx Data Export</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section>
+    <div class="sec-title">
+      <h2>Why Stock Market Academies Choose <span class="accent">Defender Pro</span></h2>
+      <p>No .exe setup, no Python installation — just log in from any laptop or mobile browser.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>📊 Structured Option Workspace</h3>
+        <p>Clean dashboard to calculate key Watch, Target (Up 1 / Up 2), and Risk levels for NIFTY, BANKNIFTY, and FINNIFTY.</p>
+      </div>
+      <div class="card">
+        <h3>🏫 Automatic Franchise Branding</h3>
+        <p>Students automatically connect to their city's approved partner academy, and that Academy Name displays inside the terminal.</p>
+      </div>
+      <div class="card">
+        <h3>🔐 Controlled Partner Access</h3>
+        <p>Dedicated Partner Portal to view your own registered students, request 30-day activations, and download Excel reports.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How Franchise Works -->
+  <section>
+    <div class="sec-title">
+      <h2>Partner / Franchise Onboarding</h2>
+      <p>Start your city-exclusive Defender Pro institute partnership in 3 simple steps.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="accent" style="margin-bottom:6px;">STEP 01</div>
+        <h3>Submit Inquiry</h3>
+        <p>Click <b>Partner / Franchise Inquiry</b> and fill in your Academy Name, Owner Name, City, Area, and Mobile number.</p>
+      </div>
+      <div class="card">
+        <div class="accent" style="margin-bottom:6px;">STEP 02</div>
+        <h3>Approval & Unique Code</h3>
+        <p>MD Nitin Sharma reviews your request and approves your unique <b>Partner Code</b> and <b>Login PIN</b>.</p>
+      </div>
+      <div class="card">
+        <div class="accent" style="margin-bottom:6px;">STEP 03</div>
+        <h3>City Leads Route to You</h3>
+        <p>When students from your city register on <b>defenderpro.in</b>, they automatically see your Academy Name and contact details.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div>
+      <span class="footer-brand">
+        <img src="assets/defender-icon.png" alt="Defender Pro" />
+        © 2026 Defender Pro
+      </span>
+      (MD Nitin Sharma — 8146146119) ·
+      <a href="terminal.html">Web Terminal</a> ·
+      <a href="partner.html">Partner Portal</a> ·
+      <a href="admin.html">Master Panel</a>
+    </div>
+    <p class="disclaimer">
+      Only for Educational Purpose. Trading in stock market, futures, and options involves market risk. No guaranteed returns are promised or implied.
+    </p>
+  </footer>
+
+  <!-- Student Registration Modal with Auto City-Wise Franchise Lookup -->
+  <div id="studentModal" class="modal-bg">
+    <div class="modal">
+      <button class="close-btn" onclick="closeModal('studentModal')">&times;</button>
+      <h3>Student Registration</h3>
+      <p class="sub">Enter your City to find your authorized Defender Pro Academy automatically.</p>
+
+      <input type="text" id="stCity" placeholder="Enter Your City (e.g. Ludhiana, Jalandhar)" oninput="lookupCityFranchise()" />
+      <div id="cityPartnerBox" class="partner-box"></div>
+
+      <input type="text" id="stName" placeholder="Full Name" />
+      <input type="tel" id="stPhone" placeholder="Mobile Number (used for Terminal Login)" />
+      <input type="text" id="stCode" placeholder="Partner Code (Auto-filled by City)" style="text-transform:uppercase;" readonly />
+
+      <button class="btn btn-red" style="width:100%;" onclick="submitStudent()">Submit Registration</button>
+      <div id="stMsg"></div>
+    </div>
+  </div>
+
+  <!-- Franchise / Partner Inquiry Modal -->
+  <div id="franchiseModal" class="modal-bg">
+    <div class="modal">
+      <button class="close-btn" onclick="closeModal('franchiseModal')">&times;</button>
+      <h3>Partner / Franchise Registration</h3>
+      <p class="sub">Your Academy Name will be white-labeled inside the Defender Pro Web Terminal.</p>
+      <input type="text" id="frAcademy" placeholder="Academy / Institute Name" />
+      <input type="text" id="frOwner" placeholder="Owner Name" />
+      <input type="text" id="frCity" placeholder="City" />
+      <input type="text" id="frSubArea" placeholder="Area / Locality (e.g. Model Town)" />
+      <input type="tel" id="frPhone" placeholder="Mobile Number" />
+      <button class="btn btn-red" style="width:100%;" onclick="submitFranchise()">Submit Franchise Inquiry</button>
+      <div id="frMsg"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHLtZSU9jEkrblbNHotqU-WL_jXLRHZws",
+      authDomain: "defender-pro-b16ef.firebaseapp.com",
+      projectId: "defender-pro-b16ef",
+      storageBucket: "defender-pro-b16ef.firebasestorage.app",
+      messagingSenderId: "45859909554",
+      appId: "1:45859909554:web:674312ec9c83c8efbcfeab",
+      measurementId: "G-FCN9M74M82"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let approvedFranchises = [];
+    let selectedAcademyName = "Defender Pro HQ";
+
+    // Preload approved franchises once for instant city matching
+    async function loadApprovedFranchises() {
+      try {
+        const fq = query(collection(db, "franchises"), where("status", "==", "approved"));
+        const snap = await getDocs(fq);
+        approvedFranchises = [];
+        snap.forEach((d) => approvedFranchises.push(d.data()));
+      } catch (e) {
+        console.error("Franchise lookup load error:", e);
+      }
+    }
+    loadApprovedFranchises();
+
+    window.openModal = (id) => {
+      document.getElementById(id).classList.add("open");
+      if (id === "studentModal") loadApprovedFranchises();
+    };
+    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+    window.lookupCityFranchise = function () {
+      const cityInput = document.getElementById("stCity").value.trim().toLowerCase();
+      const box = document.getElementById("cityPartnerBox");
+      const codeEl = document.getElementById("stCode");
+
+      if (cityInput.length < 2) {
+        box.style.display = "none";
+        codeEl.value = "";
+        selectedAcademyName = "Defender Pro HQ";
+        return;
+      }
+
+      const match = approvedFranchises.find(
+        (f) => (f.city || "").trim().toLowerCase() === cityInput
+      );
+
+      box.style.display = "block";
+      if (match) {
+        box.className = "partner-box partner-found";
+        box.innerHTML = `
+          <b>Authorized Partner Found: ${match.academyName}</b>
+          ${match.city}${match.subArea ? " (" + match.subArea + ")" : ""} · Contact: ${match.phone}
+        `;
+        codeEl.value = (match.code || "NITIN001").toUpperCase();
+        selectedAcademyName = match.academyName || "Partner Academy";
+      } else {
+        box.className = "partner-box partner-hq";
+        box.innerHTML = `
+          <b>Direct HQ Access — Defender Pro HQ</b>
+          No local franchise in this city yet. Contact MD Nitin Sharma: 8146146119
+        `;
+        codeEl.value = "NITIN001";
+        selectedAcademyName = "Defender Pro HQ";
+      }
+    };
+
+    window.submitStudent = async function () {
+      const name = document.getElementById("stName").value.trim();
+      const phone = document.getElementById("stPhone").value.trim();
+      const city = document.getElementById("stCity").value.trim();
+      const partnerCode = (document.getElementById("stCode").value.trim() || "NITIN001").toUpperCase();
+      const msg = document.getElementById("stMsg");
+
+      if (!city || !name || !phone) {
+        msg.className = "msg-err";
+        msg.innerText = "Please fill in City, Full Name, and Mobile Number.";
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "students"), {
+          name,
+          phone,
+          city,
+          partnerCode,
+          academyName: selectedAcademyName,
+          subStatus: "pending",
+          createdAt: serverTimestamp()
+        });
+        msg.className = "msg-ok";
+        msg.innerText =
+          partnerCode === "NITIN001"
+            ? "Registration submitted under Defender Pro HQ! MD Nitin Sharma (8146146119) will activate your access shortly."
+            : `Registration submitted under ${selectedAcademyName}! Your academy will activate your 30-day access shortly.`;
+        document.getElementById("stName").value = "";
+        document.getElementById("stPhone").value = "";
+        document.getElementById("stCity").value = "";
+        document.getElementById("stCode").value = "";
+        document.getElementById("cityPartnerBox").style.display = "none";
+      } catch (e) {
+        msg.className = "msg-err";
+        msg.innerText = "Error submitting registration. Please try again.";
+      }
+    };
+
+    window.submitFranchise = async function () {
+      const academyName = document.getElementById("frAcademy").value.trim();
+      const ownerName = document.getElementById("frOwner").value.trim();
+      const city = document.getElementById("frCity").value.trim();
+      const subArea = document.getElementById("frSubArea").value.trim();
+      const phone = document.getElementById("frPhone").value.trim();
+      const msg = document.getElementById("frMsg");
+
+      if (!academyName || !ownerName || !city || !phone) {
+        msg.className = "msg-err";
+        msg.innerText = "Please fill in Academy Name, Owner Name, City, and Mobile Number.";
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "franchises"), {
+          academyName,
+          ownerName,
+          city,
+          subArea,
+          phone,
+          code: "",
+          pin: "",
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+        msg.className = "msg-ok";
+        msg.innerText = "Your franchise inquiry has been received! MD Nitin Sharma will review and approve your unique Academy Code & Partner PIN shortly.";
+        document.getElementById("frAcademy").value = "";
+        document.getElementById("frOwner").value = "";
+        document.getElementById("frCity").value = "";
+        document.getElementById("frSubArea").value = "";
+        document.getElementById("frPhone").value = "";
+      } catch (e) {
+        msg.className = "msg-err";
+        msg.innerText = "Error submitting inquiry. Please try again.";
+      }
+    };
+  </script>
+</body>
+</html>
