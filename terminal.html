@@ -278,32 +278,43 @@
       color: #f8fafc;
     }
 
-    /* Left Drawing Toolbar */
+    /* Full TradingView-Style Left Drawing Toolbar */
     .toolbar {
-      width: 44px;
+      width: 48px;
       background: #131722;
       border-right: 1px solid #2a2e39;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 8px 0;
-      gap: 5px;
+      padding: 6px 0;
+      gap: 3px;
       overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+    .tool-sep {
+      width: 26px;
+      height: 1px;
+      background: #2a2e39;
+      margin: 3px 0;
     }
     .tool-btn {
-      width: 32px;
+      width: 34px;
       height: 32px;
       border-radius: 6px;
       background: transparent;
       border: none;
       color: #94a3b8;
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
-    .tool-btn:hover { background: #2a2e39; color: #f8fafc; }
+    .tool-btn:hover { background: #2a2e39; color: #38bdf8; }
+    .tool-btn.active { background: #1e3a5f; color: #38bdf8; }
 
     /* Chart Container + Overlays */
     .chart-stage {
@@ -443,18 +454,46 @@
 
     <!-- CHART TERMINAL -->
     <div id="chartWorkspace" class="chart-workspace active">
+      <!-- COMPLETE TRADINGVIEW-STYLE DRAWING TOOLBAR -->
       <div class="toolbar">
-        <button class="tool-btn" title="Trend Line" onclick="chart.createOverlay('straightLine')">╱</button>
-        <button class="tool-btn" title="Segment" onclick="chart.createOverlay('segment')">／</button>
-        <button class="tool-btn" title="Ray Line" onclick="chart.createOverlay('rayLine')">↗</button>
-        <button class="tool-btn" title="Horizontal Line" onclick="chart.createOverlay('horizontalStraightLine')">―</button>
-        <button class="tool-btn" title="Horizontal Ray" onclick="chart.createOverlay('horizontalRayLine')">→</button>
-        <button class="tool-btn" title="Vertical Line" onclick="chart.createOverlay('verticalStraightLine')">│</button>
-        <button class="tool-btn" title="Parallel Channel" onclick="chart.createOverlay('parallelStraightLine')">∥</button>
-        <button class="tool-btn" title="Price Line" onclick="chart.createOverlay('priceLine')">₹</button>
-        <button class="tool-btn" title="Price Channel" onclick="chart.createOverlay('priceChannelLine')">▤</button>
-        <button class="tool-btn" title="Fibonacci Retracement" onclick="chart.createOverlay('fibonacciLine')">F</button>
-        <button class="tool-btn" title="Clear Drawings" onclick="chart.removeOverlay()">✕</button>
+        <!-- Lines -->
+        <button class="tool-btn" title="Trend Line" onclick="drawTool('straightLine')">╱</button>
+        <button class="tool-btn" title="Trend Segment" onclick="drawTool('segment')">／</button>
+        <button class="tool-btn" title="Ray Line" onclick="drawTool('rayLine')">↗</button>
+        <button class="tool-btn" title="Horizontal Line" onclick="drawTool('horizontalStraightLine')">―</button>
+        <button class="tool-btn" title="Horizontal Ray" onclick="drawTool('horizontalRayLine')">→</button>
+        <button class="tool-btn" title="Horizontal Segment" onclick="drawTool('horizontalSegment')">⇸</button>
+        <button class="tool-btn" title="Vertical Line" onclick="drawTool('verticalStraightLine')">│</button>
+        <button class="tool-btn" title="Vertical Ray" onclick="drawTool('verticalRayLine')">↑</button>
+        <button class="tool-btn" title="Vertical Segment" onclick="drawTool('verticalSegment')">↕</button>
+        <div class="tool-sep"></div>
+
+        <!-- Channels & Pitchfork -->
+        <button class="tool-btn" title="Parallel Channel" onclick="drawTool('parallelStraightLine')">∥</button>
+        <button class="tool-btn" title="Price Channel" onclick="drawTool('priceChannelLine')">▤</button>
+        <button class="tool-btn" title="Price Line (Tag)" onclick="drawTool('priceLine')">₹</button>
+        <div class="tool-sep"></div>
+
+        <!-- Fib & Harmonic -->
+        <button class="tool-btn" title="Fibonacci Retracement" onclick="drawTool('fibonacciLine')">Fib</button>
+        <button class="tool-btn" title="XABCD Harmonic Pattern" onclick="drawTool('xabcd')">XAB</button>
+        <button class="tool-btn" title="ABCD Pattern" onclick="drawTool('abcd')">ABC</button>
+        <button class="tool-btn" title="Three Waves (Elliott)" onclick="drawTool('threeWaves')">123</button>
+        <button class="tool-btn" title="Five Waves (Elliott)" onclick="drawTool('fiveWaves')">1-5</button>
+        <button class="tool-btn" title="Eight Waves (Elliott)" onclick="drawTool('eightWaves')">1-8</button>
+        <div class="tool-sep"></div>
+
+        <!-- Geometric Shapes & Annotations (Custom Registered) -->
+        <button class="tool-btn" title="Rectangle / Supply-Demand Box" onclick="drawTool('rectBox')">▭</button>
+        <button class="tool-btn" title="Circle / Highlight Zone" onclick="drawTool('circleZone')">◯</button>
+        <button class="tool-btn" title="Triangle Pattern" onclick="drawTool('triangleShape')">△</button>
+        <button class="tool-btn" title="Long / Short Risk-Reward Box" onclick="drawTool('rrBox')">R:R</button>
+        <button class="tool-btn" title="Text Note" onclick="addTextNote()">T</button>
+        <div class="tool-sep"></div>
+
+        <!-- Magnet & Clear -->
+        <button id="magnetBtn" class="tool-btn" title="Magnet Mode (Snap to OHLC)" onclick="toggleMagnet()">🧲</button>
+        <button class="tool-btn" title="Remove All Drawings" onclick="chart.removeOverlay()">🗑</button>
       </div>
 
       <div class="chart-stage">
@@ -498,6 +537,7 @@
     let ws = null;
     let aiSenseOn = false;
     let thirdUmpirePaneId = null;
+    let magnetMode = "normal";
 
     const tfMsMap = {
       "1m": 60_000, "2m": 120_000, "3m": 180_000, "5m": 300_000,
@@ -505,6 +545,127 @@
       "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
       "1d": 86_400_000, "1w": 604_800_000, "1M": 2_592_000_000,
     };
+
+    // Register Custom Drawing Overlays (Rectangle, Circle, Triangle, Risk-Reward, Text)
+    klinecharts.registerOverlay({
+      name: "rectBox",
+      totalStep: 3,
+      needDefaultPointFigure: true,
+      needDefaultXAxisFigure: true,
+      needDefaultYAxisFigure: true,
+      createPointFigures: ({ coordinates }) => {
+        if (coordinates.length === 2) {
+          const x1 = Math.min(coordinates[0].x, coordinates[1].x);
+          const y1 = Math.min(coordinates[0].y, coordinates[1].y);
+          const w = Math.abs(coordinates[1].x - coordinates[0].x);
+          const h = Math.abs(coordinates[1].y - coordinates[0].y);
+          return [{
+            type: "rect",
+            attrs: { x: x1, y: y1, width: w, height: h },
+            styles: { style: "stroke_fill", color: "rgba(56, 189, 248, 0.16)", borderColor: "#38bdf8", borderSize: 1.5 },
+          }];
+        }
+        return [];
+      },
+    });
+
+    klinecharts.registerOverlay({
+      name: "circleZone",
+      totalStep: 3,
+      needDefaultPointFigure: true,
+      createPointFigures: ({ coordinates }) => {
+        if (coordinates.length === 2) {
+          const dx = coordinates[1].x - coordinates[0].x;
+          const dy = coordinates[1].y - coordinates[0].y;
+          const r = Math.sqrt(dx * dx + dy * dy);
+          return [{
+            type: "circle",
+            attrs: { x: coordinates[0].x, y: coordinates[0].y, r },
+            styles: { style: "stroke_fill", color: "rgba(255, 214, 0, 0.15)", borderColor: "#ffd600", borderSize: 1.5 },
+          }];
+        }
+        return [];
+      },
+    });
+
+    klinecharts.registerOverlay({
+      name: "triangleShape",
+      totalStep: 4,
+      needDefaultPointFigure: true,
+      createPointFigures: ({ coordinates }) => {
+        if (coordinates.length >= 2) {
+          return [{
+            type: "polygon",
+            attrs: { coordinates },
+            styles: { style: "stroke_fill", color: "rgba(168, 85, 247, 0.16)", borderColor: "#a855f7", borderSize: 1.5 },
+          }];
+        }
+        return [];
+      },
+    });
+
+    klinecharts.registerOverlay({
+      name: "rrBox",
+      totalStep: 3,
+      needDefaultPointFigure: true,
+      needDefaultYAxisFigure: true,
+      createPointFigures: ({ coordinates }) => {
+        if (coordinates.length === 2) {
+          const x1 = Math.min(coordinates[0].x, coordinates[1].x);
+          const w = Math.max(Math.abs(coordinates[1].x - coordinates[0].x), 60);
+          const yEntry = coordinates[0].y;
+          const yTarget = coordinates[1].y;
+          const diff = yTarget - yEntry;
+          const yStop = yEntry - diff * 0.5;
+          return [
+            {
+              type: "rect",
+              attrs: { x: x1, y: Math.min(yEntry, yTarget), width: w, height: Math.abs(diff) },
+              styles: { style: "stroke_fill", color: "rgba(0, 230, 118, 0.2)", borderColor: "#00e676", borderSize: 1 },
+            },
+            {
+              type: "rect",
+              attrs: { x: x1, y: Math.min(yEntry, yStop), width: w, height: Math.abs(yStop - yEntry) },
+              styles: { style: "stroke_fill", color: "rgba(255, 23, 68, 0.2)", borderColor: "#ff1744", borderSize: 1 },
+            },
+          ];
+        }
+        return [];
+      },
+    });
+
+    klinecharts.registerOverlay({
+      name: "textNote",
+      totalStep: 2,
+      needDefaultPointFigure: true,
+      createPointFigures: ({ coordinates, overlay }) => {
+        if (coordinates.length === 1) {
+          return [{
+            type: "text",
+            attrs: { x: coordinates[0].x, y: coordinates[0].y, text: overlay.extendData || "Note", baseline: "bottom" },
+            styles: { color: "#ffd600", size: 13, weight: "bold" },
+          }];
+        }
+        return [];
+      },
+    });
+
+    function drawTool(name) {
+      chart.createOverlay({ name, mode: magnetMode });
+    }
+
+    function addTextNote() {
+      const txt = prompt("Enter chart note:", "Key Level");
+      if (txt) {
+        chart.createOverlay({ name: "textNote", extendData: txt, mode: magnetMode });
+      }
+    }
+
+    function toggleMagnet() {
+      const btn = document.getElementById("magnetBtn");
+      magnetMode = magnetMode === "normal" ? "weak_magnet" : "normal";
+      btn.classList.toggle("active", magnetMode !== "normal");
+    }
 
     // Math Helpers for Defender Pro + Third Umpire
     const clamp = (v, mn, mx) => Math.max(mn, Math.min(mx, v));
@@ -544,29 +705,23 @@
       return out;
     }
 
-    // Register Custom Indicator: DEFENDER_MAGIC (Magic Line)
+    // Register Custom Indicator: DEFENDER_MAGIC
     klinecharts.registerIndicator({
       name: "DEFENDER_MAGIC",
       shortName: "DEFENDER PRO",
       series: "price",
-      figures: [
-        { key: "magic", title: "Magic Line: ", type: "line" },
-      ],
-      styles: {
-        lines: [{ size: 3, color: "#ffd600" }],
-      },
+      figures: [{ key: "magic", title: "Magic Line: ", type: "line" }],
+      styles: { lines: [{ size: 3, color: "#ffd600" }] },
       calc: (dataList) => {
         if (!dataList.length) return [];
         const hlc3 = dataList.map((d) => (d.high + d.low + d.close) / 3);
         const fast = emaArr(hlc3, 20);
         const slow = smaArr(fast, 5);
-        return dataList.map((d, i) => ({
-          magic: (fast[i] + slow[i]) / 2,
-        }));
+        return dataList.map((d, i) => ({ magic: (fast[i] + slow[i]) / 2 }));
       },
     });
 
-    // Register Custom Indicator: THIRD_UMPIRE (Lower Pane Oscillator)
+    // Register Custom Indicator: THIRD_UMPIRE
     klinecharts.registerIndicator({
       name: "THIRD_UMPIRE",
       shortName: "3RD UMPIRE",
@@ -594,12 +749,7 @@
         const rsi = rsiArr(closes, 12);
         const dirRaw = wt1.map((w, i) => clamp(w * 0.7 + ((rsi[i] - 50) * 2) * 0.3, -95, 95));
         const sig = emaArr(dirRaw, 3);
-
-        return dataList.map((bar, i) => ({
-          zero: 0,
-          dir: dirRaw[i],
-          sig: sig[i],
-        }));
+        return dataList.map((bar, i) => ({ zero: 0, dir: dirRaw[i], sig: sig[i] }));
       },
     });
 
@@ -639,7 +789,6 @@
       },
     });
 
-    // Update Predictive AI & 3rd Umpire Overlays from real candles
     function updateOverlays() {
       const data = chart.getDataList();
       if (!data || data.length < 25) return;
@@ -661,7 +810,6 @@
       const bullAbsorb = upperWick > cBody * 1.35 && last.close >= last.open;
       const bearAbsorb = lowerWick > cBody * 1.35 && last.close <= last.open;
 
-      // Update Predictive AI box
       document.getElementById("pdMode").textContent = currentKey.includes("FUT") ? "FUTURE MODE" : "INDEX MODE";
       const nmEl = document.getElementById("pdNextMove");
       nmEl.textContent = isBull ? "BLAST UP ▲" : "BLAST DN ▼";
@@ -683,7 +831,6 @@
       vdEl.textContent = isBull && !bullAbsorb ? "READY BUY" : !isBull && !bearAbsorb ? "READY SELL" : "WAIT";
       vdEl.style.color = vdEl.textContent === "READY BUY" ? "#00e676" : vdEl.textContent === "READY SELL" ? "#ff5252" : "#ffd600";
 
-      // Update 3rd Umpire box
       const buyPct = cRange > 0 ? Math.round(((last.close - last.low) / cRange) * 100) : 50;
       const uStatus = document.getElementById("uStatus");
       uStatus.textContent = isBull ? "Long Buildup" : "Short Buildup";
@@ -700,7 +847,6 @@
       uv.style.color = uv.textContent.includes("BUY") ? "#00e676" : uv.textContent.includes("SELL") ? "#ff5252" : "#ffd600";
     }
 
-    // Load Historical + Intraday Merged Candles
     async function loadCandles(key, tf) {
       document.getElementById("activeLabel").textContent = currentName;
       lastBar = null;
@@ -720,7 +866,6 @@
       subscribeSymbol(key);
     }
 
-    // Live WebSocket with STRICT instrument_key filtering
     let subscribedKey = null;
 
     function connectWS() {
@@ -737,7 +882,6 @@
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data);
-          // STRICT FILTER: Ignore ticks that do NOT match currentKey
           if (msg.type !== "tick" || typeof msg.ltp !== "number") return;
           if (msg.instrument_key && msg.instrument_key !== currentKey) return;
 
@@ -783,7 +927,6 @@
       loadCandles(currentKey, currentTf);
     }
 
-    // View Tabs (Chart vs Market Overview)
     const tabChart = document.getElementById("tabChart");
     const tabOverview = document.getElementById("tabOverview");
     const chartWorkspace = document.getElementById("chartWorkspace");
@@ -804,7 +947,6 @@
       loadLiveOverview();
     });
 
-    // Live Market Overview (/api/overview — ZERO dummy data)
     async function loadLiveOverview() {
       try {
         const res = await fetch(`${BACKEND_HTTP}/api/overview`);
@@ -854,7 +996,6 @@
       }
     }
 
-    // Timeframe Buttons
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
@@ -864,7 +1005,6 @@
       });
     });
 
-    // AI Sense Toggle (DEFENDER PRO + THIRD UMPIRE UNIVERSAL)
     const aiBtn = document.getElementById("aiSenseBtn");
     const predDash = document.getElementById("predDash");
     const umpireDash = document.getElementById("umpireDash");
@@ -889,7 +1029,6 @@
       }
     });
 
-    // Universal Symbol Search
     const searchInput = document.getElementById("searchInput");
     const searchResults = document.getElementById("searchResults");
     let searchTimer = null;
@@ -935,7 +1074,6 @@
       }
     });
 
-    // Start
     connectWS();
     loadCandles(currentKey, currentTf);
     loadLiveOverview();
