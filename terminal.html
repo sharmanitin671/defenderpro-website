@@ -3,599 +3,438 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Defender Pro — Trading Terminal</title>
-  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <title>DEFENDER PRO — Live Trading Terminal</title>
+  <script src="https://cdn.jsdelivr.net/npm/klinecharts/dist/umd/klinecharts.min.js"></script>
   <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-2: #192233;
-      --border: #26324a;
-      --text: #e6edf7;
-      --muted: #8b9bb4;
-      --green: #00d28a;
-      --red: #ff4d6d;
-      --yellow: #ffd166;
-      --blue: #3b82f6;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0e14;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
-    /* Top Bar */
+    /* Top Header */
     .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 50; flex-wrap: wrap; gap: 10px;
+      height: 48px;
+      background: #131722;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+      z-index: 20;
     }
-    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .brand span { color: var(--green); }
-    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav button {
-      background: transparent; color: var(--muted); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    .brand {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      color: #38bdf8;
+      margin-right: 6px;
+      white-space: nowrap;
     }
-    .nav button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .status-pill { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(0,210,138,0.12); color: var(--green); border: 1px solid rgba(0,210,138,0.3); }
-
-    /* Container */
-    .container { max-width: 1400px; margin: 0 auto; padding: 18px; }
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* Cards & Grids */
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    .search-wrap {
+      position: relative;
+      width: 240px;
     }
-    .card.clickable { cursor: pointer; transition: 0.15s; }
-    .card.clickable:hover { border-color: var(--blue); transform: translateY(-1px); }
-    .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .price { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-    .bull { background: rgba(0,210,138,0.15); color: var(--green); }
-    .bear { background: rgba(255,77,109,0.15); color: var(--red); }
-    .neut { background: rgba(255,209,102,0.15); color: var(--yellow); }
+    .search-input {
+      width: 100%;
+      background: #1e222d;
+      border: 1px solid #363a45;
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { border-color: #38bdf8; }
+    .search-results {
+      position: absolute;
+      top: 36px;
+      left: 0;
+      width: 340px;
+      max-height: 300px;
+      overflow-y: auto;
+      background: #1e222d;
+      border: 1px solid #363a45;
+      border-radius: 6px;
+      display: none;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.5);
+      z-index: 50;
+    }
+    .search-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #2a2e39;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .search-item:hover { background: #2a2e39; }
+    .search-item .sym { font-weight: 600; color: #f8fafc; }
+    .search-item .exch { color: #94a3b8; font-size: 11px; }
 
-    /* Controls */
+    .tf-group {
+      display: flex;
+      gap: 4px;
+      margin-left: 4px;
+    }
+    .tf-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tf-btn:hover { background: #2a2e39; }
+    .tf-btn.active {
+      background: #1e3a5f;
+      color: #38bdf8;
+      border-color: #0284c7;
+    }
+
+    .spacer { flex: 1; }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #1e222d;
+      border: 1px solid #2a2e39;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+    .ai-btn {
+      background: #1e222d;
+      border: 1px solid #363a45;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .ai-btn.on {
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      color: #0b0e14;
+      border-color: transparent;
+    }
+
+    .ltp-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      min-width: 85px;
+      text-align: right;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Drawing Toolbar */
     .toolbar {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      background: var(--panel); border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 14px;
+      width: 44px;
+      background: #131722;
+      border-right: 1px solid #2a2e39;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 6px;
     }
-    select, input, .btn {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 8px; font-size: 13px;
+    .tool-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .btn { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
-    .btn.secondary { background: var(--panel-2); border-color: var(--border); }
-    .btn.live-on { background: rgba(0,210,138,0.18); border-color: var(--green); color: var(--green); }
+    .tool-btn:hover { background: #2a2e39; color: #f8fafc; }
 
-    /* Live Autocomplete Dropdown */
-    .search-wrap { position: relative; min-width: 280px; flex: 1; max-width: 400px; }
-    .search-wrap input { width: 100%; }
-    .dropdown {
-      position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      max-height: 280px; overflow-y: auto; z-index: 100; display: none;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    /* Chart Container */
+    #chart {
+      flex: 1;
+      background: #0b0e14;
     }
-    .dropdown-item {
-      padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px;
-    }
-    .dropdown-item:last-child { border-bottom: none; }
-    .dropdown-item:hover { background: var(--panel-2); }
-    .dd-sub { font-size: 11px; color: var(--muted); }
-
-    /* Charts */
-    .chart-box { width: 100%; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0d131d; }
-    .subchart-box { width: 100%; height: 140px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #0d131d; margin-top: 10px; }
-
-    /* Power Bar */
-    .power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .power-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
-    .power-label { font-size: 11px; color: var(--muted); }
-    .power-val { font-size: 16px; font-weight: 700; margin-top: 3px; }
-
-    /* Tables */
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
-    .list-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    .list-item:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
+  <div class="topbar">
+    <div class="brand">DEFENDER PRO</div>
 
-  <header class="topbar">
-    <div class="brand">DEFENDER <span>PRO</span> Terminal</div>
-    <nav class="nav">
-      <button class="active" onclick="switchTab('overview', this)">1. Market Overview</button>
-      <button onclick="switchTab('chart', this)">2. Index Chart</button>
-      <button onclick="switchTab('options', this)">3. Option Dual-Chart</button>
-      <button onclick="switchTab('replay', this)">4. Today's Replay</button>
-    </nav>
-    <div class="status-pill" id="liveStatus">Direct Feed Ready</div>
-  </header>
+    <div class="search-wrap">
+      <input id="searchInput" class="search-input" type="text" placeholder="Search Nifty, Gold, Crude..." autocomplete="off" />
+      <div id="searchResults" class="search-results"></div>
+    </div>
 
-  <main class="container">
+    <div id="activeLabel" style="font-size:13px;font-weight:700;color:#f8fafc;min-width:95px;">NIFTY 50</div>
 
-    <!-- 1. MARKET OVERVIEW (No Bottom Chart) -->
-    <section id="view-overview" class="view active">
-      <div class="grid-3">
-        <div class="card clickable" onclick="showIndexDetail('NIFTY 50')">
-          <div class="card-title"><span>NIFTY 50</span> <span class="badge bull" id="sent-NIFTY">LIVE</span></div>
-          <div class="price" id="ltp-NIFTY">₹—</div>
-          <div class="note">Click for OI & Advance/Decline details</div>
-        </div>
-        <div class="card clickable" onclick="showIndexDetail('BANKNIFTY')">
-          <div class="card-title"><span>BANKNIFTY</span> <span class="badge neut" id="sent-BANKNIFTY">LIVE</span></div>
-          <div class="price" id="ltp-BANKNIFTY">₹—</div>
-          <div class="note">Click for OI & Advance/Decline details</div>
-        </div>
-        <div class="card clickable" onclick="showIndexDetail('SENSEX')">
-          <div class="card-title"><span>SENSEX</span> <span class="badge bull" id="sent-SENSEX">LIVE</span></div>
-          <div class="price" id="ltp-SENSEX">₹—</div>
-          <div class="note">Click for OI & Advance/Decline details</div>
-        </div>
-      </div>
+    <div class="tf-group" id="tfGroup">
+      <button class="tf-btn" data-tf="1m">1m</button>
+      <button class="tf-btn" data-tf="3m">3m</button>
+      <button class="tf-btn active" data-tf="5m">5m</button>
+      <button class="tf-btn" data-tf="15m">15m</button>
+      <button class="tf-btn" data-tf="30m">30m</button>
+      <button class="tf-btn" data-tf="1h">1H</button>
+      <button class="tf-btn" data-tf="1d">1D</button>
+    </div>
 
-      <!-- Index Deep Dive Panel (shown on click) -->
-      <div class="card" id="indexDetailBox" style="margin-bottom:16px; display:none;">
-        <div class="card-title"><span id="detailTitle">NIFTY 50 — Deep Dive</span> <button class="btn secondary" onclick="document.getElementById('indexDetailBox').style.display='none'">Close</button></div>
-        <div class="power-bar" style="margin-top:10px; margin-bottom:0;">
-          <div class="power-item"><div class="power-label">Call OI Wall (Resistance)</div><div class="power-val" id="d-call-oi">—</div></div>
-          <div class="power-item"><div class="power-label">Put OI Wall (Support)</div><div class="power-val" id="d-put-oi">—</div></div>
-          <div class="power-item"><div class="power-label">PCR (Put/Call Ratio)</div><div class="power-val" id="d-pcr">—</div></div>
-          <div class="power-item"><div class="power-label">Market Breadth</div><div class="power-val" id="d-breadth">Syncing on Market Open</div></div>
-        </div>
-      </div>
+    <div class="spacer"></div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title"><span>Today's High-Impact Market News</span> <span class="badge neut">WATCHLIST</span></div>
-          <div id="newsList">
-            <div class="list-item"><span>FII/DII Daily Cash Flow & Derivative Positioning</span><span class="badge neut">Watch</span></div>
-            <div class="list-item"><span>RBI Liquidity Update & India VIX Volatility Check</span><span class="badge bull">Active</span></div>
-            <div class="list-item"><span>US Bond Yields, Crude Oil & GIFT Nifty Opening Cue</span><span class="badge neut">Global</span></div>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>Top High-Momentum Stock Screener</span> <span class="badge neut">PLACEHOLDER</span></div>
-          <div id="screenerList">
-            <div class="list-item"><span>Live screener API pending (currently static preview)</span><span class="badge neut">Info</span></div>
-          </div>
-          <div class="note">Use Universal Search in Tab 2 to load any NSE/MCX symbol (e.g. gold, crudeoil, reliance).</div>
-        </div>
-      </div>
-    </section>
+    <div id="ltpBadge" class="ltp-badge">--</div>
 
-    <!-- 2. UNIVERSAL INDEX CHART (Defender Pro + Third Umpire) -->
-    <section id="view-chart" class="view">
-      <div class="toolbar">
-        <select id="symbolSelect" onchange="document.getElementById('customKey').value='';">
-          <option value="NSE_INDEX|Nifty 50">NIFTY 50</option>
-          <option value="NSE_INDEX|Nifty Bank">BANKNIFTY</option>
-          <option value="BSE_INDEX|SENSEX">SENSEX</option>
-          <option value="NSE_INDEX|Nifty Fin Service">FINNIFTY</option>
-        </select>
+    <button id="aiSenseBtn" class="ai-btn">AI Sense: OFF</button>
 
-        <div class="search-wrap">
-          <input id="customKey" placeholder="Search symbol (gold, crude, reliance, nifty)..." autocomplete="off" oninput="onSearchInput(this.value)" />
-          <div id="searchDropdown" class="dropdown"></div>
-        </div>
+    <div class="live-pill">
+      <span id="wsDot" class="dot"></span>
+      <span id="wsText">Connecting</span>
+    </div>
+  </div>
 
-        <select id="tfSelect" onchange="loadIndexChart()">
-          <option value="1minute">1m</option>
-          <option value="3minute">3m</option>
-          <option value="5minute" selected>5m</option>
-          <option value="15minute">15m</option>
-          <option value="30minute">30m</option>
-        </select>
-        <button class="btn" onclick="loadIndexChart()">Load Live Chart & Signals</button>
-        <button class="btn live-on" id="autoBtn" onclick="toggleAutoRefresh()">Auto: ON (5s)</button>
-        <span class="badge bull">Non-Repainting (Close Locked)</span>
-      </div>
-
-      <div class="card" style="padding:12px;">
-        <div class="card-title"><span>DEFENDER PRO — Magic Line + Auto Zones + Order Flow Signal</span><span id="chartMeta">Ready</span></div>
-        <div id="mainChart" class="chart-box"></div>
-        <div class="card-title" style="margin-top:12px;"><span>THIRD UMPIRE — Momentum & Confirmation Oscillator</span><span>Pane 2</span></div>
-        <div id="subChart" class="subchart-box"></div>
-      </div>
-    </section>
-
-    <!-- 3. OPTION DUAL-CHART (ATM CE + ATM PE) -->
-    <section id="view-options" class="view">
-      <div class="toolbar">
-        <select id="optIndex">
-          <option value="NSE_INDEX|Nifty 50">NIFTY 50</option>
-          <option value="NSE_INDEX|Nifty Bank">BANKNIFTY</option>
-        </select>
-        <button class="btn" onclick="loadOptionPower()">Refresh Option Power Bar</button>
-        <span class="badge neut">Yellow Candle + Volume Entry Rule Active</span>
-      </div>
-
-      <div class="power-bar">
-        <div class="power-item"><div class="power-label">ATM Strike</div><div class="power-val" id="opt-atm">—</div></div>
-        <div class="power-item"><div class="power-label">OI Change Pressure</div><div class="power-val" id="opt-oi-press">—</div></div>
-        <div class="power-item"><div class="power-label">Gamma Zone (Net GEX)</div><div class="power-val" id="opt-gex">—</div></div>
-        <div class="power-item"><div class="power-label">Live PCR & ATM IV</div><div class="power-val" id="opt-pcr-iv">—</div></div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card" style="padding:12px;">
-          <div class="card-title"><span id="ceTitle">ATM CALL (CE) — Dual View</span><span class="badge bull">Delta Target Active</span></div>
-          <div id="ceChart" class="chart-box" style="height:340px;"></div>
-        </div>
-        <div class="card" style="padding:12px;">
-          <div class="card-title"><span id="peTitle">ATM PUT (PE) — Dual View</span><span class="badge bear">Delta Target Active</span></div>
-          <div id="peChart" class="chart-box" style="height:340px;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. TODAY'S REPLAY / PERFORMANCE -->
-    <section id="view-replay" class="view">
-      <div class="toolbar">
-        <select id="replaySymbol">
-          <option value="NSE_INDEX|Nifty 50">NIFTY 50</option>
-          <option value="NSE_INDEX|Nifty Bank">BANKNIFTY</option>
-          <option value="BSE_INDEX|SENSEX">SENSEX</option>
-        </select>
-        <select id="replayTF">
-          <option value="1minute">1m</option>
-          <option value="3minute">3m</option>
-          <option value="5minute" selected>5m</option>
-          <option value="15minute">15m</option>
-          <option value="30minute">30m</option>
-        </select>
-        <button class="btn" onclick="runReplay()">Calculate Today's Targets & SL</button>
-        <span class="badge bull">Non-Repainting Bar-Close Engine</span>
-      </div>
-
-      <div class="power-bar">
-        <div class="power-item"><div class="power-label">Total Signals</div><div class="power-val" id="rp-total">0</div></div>
-        <div class="power-item"><div class="power-label">Target Hit (1:2 R:R)</div><div class="power-val" style="color:var(--green)" id="rp-target">0</div></div>
-        <div class="power-item"><div class="power-label">SL Hit (Dynamic)</div><div class="power-val" style="color:var(--red)" id="rp-sl">0</div></div>
-        <div class="power-item"><div class="power-label">Net Points</div><div class="power-val" id="rp-pts">0.00</div></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>Non-Repainting Signal Log (Today)</span><span>Entry / Dynamic SL / Target</span></div>
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Type</th>
-              <th>Entry</th>
-              <th>Dynamic SL</th>
-              <th>Target (1:2)</th>
-              <th>Status</th>
-              <th>Points</th>
-            </tr>
-          </thead>
-          <tbody id="replayBody">
-            <tr><td colspan="7" style="color:var(--muted);">Click "Calculate Today's Targets & SL" to run today's intraday candles.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
+  <div class="workspace">
+    <div class="toolbar">
+      <button class="tool-btn" title="Trend Line" onclick="chart.createOverlay('straightLine')">╱</button>
+      <button class="tool-btn" title="Segment" onclick="chart.createOverlay('segment')">／</button>
+      <button class="tool-btn" title="Ray Line" onclick="chart.createOverlay('rayLine')">↗</button>
+      <button class="tool-btn" title="Horizontal Line" onclick="chart.createOverlay('horizontalStraightLine')">―</button>
+      <button class="tool-btn" title="Vertical Line" onclick="chart.createOverlay('verticalStraightLine')">│</button>
+      <button class="tool-btn" title="Parallel Channel" onclick="chart.createOverlay('parallelStraightLine')">∥</button>
+      <button class="tool-btn" title="Fibonacci Retracement" onclick="chart.createOverlay('fibonacciLine')">F</button>
+      <button class="tool-btn" title="Clear Drawings" onclick="chart.removeOverlay()">✕</button>
+    </div>
+    <div id="chart"></div>
+  </div>
 
   <script>
-    const API = "/.netlify/functions/market-feed";
-    let searchTimer = null;
-    let autoRefreshOn = true;
-    let liveTimer = null;
+    const BACKEND_HTTP = "https://defenderpro-backend.onrender.com";
+    const BACKEND_WS = "wss://defenderpro-backend.onrender.com/live";
 
-    function switchTab(id, btn) {
-      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
-      document.getElementById("view-" + id).classList.add("active");
-      btn.classList.add("active");
-      if (id === "chart") loadIndexChart();
+    let currentKey = "NSE_INDEX|Nifty 50";
+    let currentName = "NIFTY 50";
+    let currentTf = "5m";
+    let lastBar = null;
+    let ws = null;
+    let aiSenseOn = false;
+
+    const tfMsMap = {
+      "1m": 60_000,
+      "3m": 180_000,
+      "5m": 300_000,
+      "15m": 900_000,
+      "30m": 1_800_000,
+      "1h": 3_600_000,
+      "1d": 86_400_000,
+    };
+
+    // Init KLineChart with dark TradingView/Upstox styling
+    const chart = klinecharts.init("chart", {
+      styles: {
+        grid: {
+          show: true,
+          horizontal: { color: "#1e222d" },
+          vertical: { color: "#1e222d" },
+        },
+        candle: {
+          bar: {
+            upColor: "#26a69a",
+            downColor: "#ef5350",
+            noChangeColor: "#888888",
+            upBorderColor: "#26a69a",
+            downBorderColor: "#ef5350",
+            upWickColor: "#26a69a",
+            downWickColor: "#ef5350",
+          },
+          priceMark: {
+            last: {
+              show: true,
+              upColor: "#26a69a",
+              downColor: "#ef5350",
+              text: { color: "#ffffff" },
+            },
+          },
+        },
+        xAxis: { axisLine: { color: "#2a2e39" }, tickText: { color: "#94a3b8" } },
+        yAxis: { axisLine: { color: "#2a2e39" }, tickText: { color: "#94a3b8" } },
+        crosshair: {
+          horizontal: { line: { color: "#475569" } },
+          vertical: { line: { color: "#475569" } },
+        },
+      },
+    });
+
+    // Load Historical Candles
+    async function loadCandles(key, tf) {
+      document.getElementById("activeLabel").textContent = currentName;
+      try {
+        const res = await fetch(`${BACKEND_HTTP}/api/candles?instrument_key=${encodeURIComponent(key)}&tf=${tf}`);
+        const data = await res.json();
+        const candles = data.candles || [];
+        chart.applyNewData(candles);
+        if (candles.length > 0) {
+          lastBar = { ...candles[candles.length - 1] };
+          document.getElementById("ltpBadge").textContent = lastBar.close.toFixed(2);
+        }
+      } catch (e) {
+        console.error("Candle load error:", e);
+      }
+      subscribeSymbol(key);
     }
 
-    function toggleAutoRefresh() {
-      autoRefreshOn = !autoRefreshOn;
-      const btn = document.getElementById("autoBtn");
-      if (autoRefreshOn) {
-        btn.textContent = "Auto: ON (5s)";
-        btn.classList.add("live-on");
-        btn.classList.remove("secondary");
-      } else {
-        btn.textContent = "Auto: OFF";
-        btn.classList.remove("live-on");
-        btn.classList.add("secondary");
+    // Live WebSocket Connection
+    function connectWS() {
+      const dot = document.getElementById("wsDot");
+      const text = document.getElementById("wsText");
+      ws = new WebSocket(BACKEND_WS);
+
+      ws.onopen = () => {
+        dot.classList.add("online");
+        text.textContent = "LIVE";
+        subscribeSymbol(currentKey);
+      };
+
+      ws.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "tick" && typeof msg.ltp === "number") {
+            const ltp = msg.ltp;
+            document.getElementById("ltpBadge").textContent = ltp.toFixed(2);
+
+            const bucketMs = tfMsMap[currentTf] || 300_000;
+            const barTs = Math.floor(msg.timestamp / bucketMs) * bucketMs;
+
+            if (!lastBar || barTs > lastBar.timestamp) {
+              lastBar = {
+                timestamp: barTs,
+                open: ltp,
+                high: ltp,
+                low: ltp,
+                close: ltp,
+                volume: 0,
+              };
+            } else {
+              lastBar.high = Math.max(lastBar.high, ltp);
+              lastBar.low = Math.min(lastBar.low, ltp);
+              lastBar.close = ltp;
+            }
+            chart.updateData(lastBar);
+          }
+        } catch {}
+      };
+
+      ws.onclose = () => {
+        dot.classList.remove("online");
+        text.textContent = "Reconnecting";
+        setTimeout(connectWS, 2500);
+      };
+    }
+
+    function subscribeSymbol(key) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: "subscribe", instrument_key: key }));
       }
     }
 
-    function startLiveAutoRefresh() {
-      if (liveTimer) clearInterval(liveTimer);
-      liveTimer = setInterval(() => {
-        if (!autoRefreshOn) return;
-        const chartView = document.getElementById("view-chart");
-        if (chartView && chartView.classList.contains("active")) {
-          loadIndexChart();
-        }
-      }, 5000);
-    }
+    // Timeframe Buttons
+    document.querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTf = btn.dataset.tf;
+        loadCandles(currentKey, currentTf);
+      });
+    });
 
-    // Live Autocomplete Search (like Upstox)
-    function onSearchInput(val) {
-      const dd = document.getElementById("searchDropdown");
+    // AI Sense Toggle (placeholder ready for Defender Pro + Third Umpire JS indicator)
+    const aiBtn = document.getElementById("aiSenseBtn");
+    aiBtn.addEventListener("click", () => {
+      aiSenseOn = !aiSenseOn;
+      aiBtn.classList.toggle("on", aiSenseOn);
+      aiBtn.textContent = aiSenseOn ? "AI Sense: ON" : "AI Sense: OFF";
+      if (aiSenseOn) {
+        chart.createIndicator("EMA", true, { id: "candle_pane" });
+      } else {
+        chart.removeIndicator("candle_pane", "EMA");
+      }
+    });
+
+    // Universal Symbol Search
+    const searchInput = document.getElementById("searchInput");
+    const searchResults = document.getElementById("searchResults");
+    let searchTimer = null;
+
+    searchInput.addEventListener("input", () => {
       clearTimeout(searchTimer);
-      if (!val || val.trim().length < 2 || val.includes("|")) {
-        dd.style.display = "none";
+      const q = searchInput.value.trim();
+      if (!q) {
+        searchResults.style.display = "none";
         return;
       }
       searchTimer = setTimeout(async () => {
         try {
-          const res = await fetch(`${API}?mode=search&q=${encodeURIComponent(val.trim())}`);
-          const json = await res.json();
+          const r = await fetch(`${BACKEND_HTTP}/api/search?q=${encodeURIComponent(q)}`);
+          const json = await r.json();
           const list = json?.data || [];
-          if (!list.length) {
-            dd.style.display = "none";
+          searchResults.innerHTML = "";
+          if (list.length === 0) {
+            searchResults.style.display = "none";
             return;
           }
-          dd.innerHTML = list.map(item => {
-            const sym = item.trading_symbol || item.name || "—";
-            const ex = item.exchange || "";
-            const seg = item.instrument_type || item.segment || "";
-            const key = item.instrument_key || "";
-            return `<div class="dropdown-item" onclick="selectSymbol('${key.replace(/'/g, "\\'")}', '${sym.replace(/'/g, "\\'")}')">
-              <div><strong>${sym}</strong><div class="dd-sub">${key}</div></div>
-              <span class="badge neut">${ex} ${seg}</span>
-            </div>`;
-          }).join("");
-          dd.style.display = "block";
-        } catch (e) {
-          dd.style.display = "none";
-        }
+          list.slice(0, 15).forEach((item) => {
+            const div = document.createElement("div");
+            div.className = "search-item";
+            const name = item.trading_symbol || item.name || item.instrument_key;
+            const exch = item.exchange || item.segment || "";
+            div.innerHTML = `<span class="sym">${name}</span><span class="exch">${exch}</span>`;
+            div.onclick = () => {
+              currentKey = item.instrument_key;
+              currentName = name;
+              searchResults.style.display = "none";
+              searchInput.value = "";
+              loadCandles(currentKey, currentTf);
+            };
+            searchResults.appendChild(div);
+          });
+          searchResults.style.display = "block";
+        } catch {}
       }, 280);
-    }
-
-    function selectSymbol(key, name) {
-      document.getElementById("customKey").value = key;
-      document.getElementById("searchDropdown").style.display = "none";
-      document.getElementById("chartMeta").textContent = `Selected: ${name} (${key})`;
-      loadIndexChart();
-    }
+    });
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".search-wrap")) {
-        const dd = document.getElementById("searchDropdown");
-        if (dd) dd.style.display = "none";
+        searchResults.style.display = "none";
       }
     });
 
-    async function fetchSpot(name, elId) {
-      try {
-        const res = await fetch(`${API}?mode=spot&index=${encodeURIComponent(name)}`);
-        const data = await res.json();
-        if (data.ltp) {
-          document.getElementById(elId).textContent = "₹" + Number(data.ltp).toFixed(2);
-        }
-      } catch (e) {}
-    }
-
-    async function loadDashboard() {
-      await Promise.all([
-        fetchSpot("NIFTY 50", "ltp-NIFTY"),
-        fetchSpot("BANKNIFTY", "ltp-BANKNIFTY"),
-        fetchSpot("SENSEX", "ltp-SENSEX")
-      ]);
-    }
-
-    async function showIndexDetail(name) {
-      document.getElementById("indexDetailBox").style.display = "block";
-      document.getElementById("detailTitle").textContent = `${name} — Live OI & Breadth Deep Dive`;
-      try {
-        const res = await fetch(`${API}?mode=option_chain&index=${encodeURIComponent(name)}`);
-        const json = await res.json();
-        const rows = json?.data || [];
-        let maxCallOI = 0, callStrike = "-", maxPutOI = 0, putStrike = "-", sumC = 0, sumP = 0;
-        rows.forEach(r => {
-          const coi = r.call_options?.market_data?.oi || 0;
-          const poi = r.put_options?.market_data?.oi || 0;
-          sumC += coi; sumP += poi;
-          if (coi > maxCallOI) { maxCallOI = coi; callStrike = r.strike_price; }
-          if (poi > maxPutOI) { maxPutOI = poi; putStrike = r.strike_price; }
-        });
-        document.getElementById("d-call-oi").textContent = callStrike !== "-" ? `${callStrike} CE` : "No active chain";
-        document.getElementById("d-put-oi").textContent = putStrike !== "-" ? `${putStrike} PE` : "No active chain";
-        document.getElementById("d-pcr").textContent = sumC > 0 ? (sumP / sumC).toFixed(2) : "—";
-      } catch (e) {}
-    }
-
-    function calcEMA(data, period) {
-      const k = 2 / (period + 1);
-      let ema = data[0].close;
-      return data.map((d, i) => {
-        if (i > 0) ema = d.close * k + ema * (1 - k);
-        return { time: d.time, value: ema };
-      });
-    }
-
-    async function resolveInstrumentKey(input) {
-      const val = input.trim();
-      if (!val) return document.getElementById("symbolSelect").value;
-      if (val.includes("|")) return val;
-
-      const sRes = await fetch(`${API}?mode=search&q=${encodeURIComponent(val)}`);
-      const sJson = await sRes.json();
-      const list = sJson?.data || [];
-      if (list.length > 0) {
-        const best = list.find(i => i.exchange === "MCX" && i.instrument_type === "FUT") || list[0];
-        if (best?.instrument_key) {
-          document.getElementById("customKey").value = best.instrument_key;
-          return best.instrument_key;
-        }
-      }
-      return val;
-    }
-
-    let mainChartObj, subChartObj, candleSeries, magicSeries, histSeries;
-    async function loadIndexChart() {
-      const rawInput = document.getElementById("customKey").value.trim();
-      const key = await resolveInstrumentKey(rawInput);
-      const tf = document.getElementById("tfSelect").value;
-      const res = await fetch(`${API}?mode=candles&instrument_key=${encodeURIComponent(key)}&interval=${tf}`);
-      const json = await res.json();
-      const raw = (json?.data?.candles || []).slice().reverse();
-      if (!raw.length) {
-        document.getElementById("chartMeta").textContent = `No intraday candles for ${key} (check contract or market hours)`;
-        return;
-      }
-
-      const candles = raw.map(c => ({
-        time: Math.floor(new Date(c[0]).getTime() / 1000),
-        open: c[1], high: c[2], low: c[3], close: c[4], volume: c[5] || 0
-      }));
-
-      // Magic Line (EMA 21)
-      const magic = calcEMA(candles, 21);
-
-      // Non-Repainting Signals (Locked on Candle Close)
-      const markers = [];
-      for (let i = 2; i < candles.length; i++) {
-        const prev = candles[i - 1], curr = candles[i];
-        const mPrev = magic[i - 1].value, mCurr = magic[i].value;
-        if (prev.close <= mPrev && curr.close > mCurr) {
-          markers.push({ time: curr.time, position: "belowBar", color: "#00d28a", shape: "arrowUp", text: "BUY" });
-        } else if (prev.close >= mPrev && curr.close < mCurr) {
-          markers.push({ time: curr.time, position: "aboveBar", color: "#ff4d6d", shape: "arrowDown", text: "SELL" });
-        }
-      }
-
-      // Create charts once, then update smoothly on auto-refresh
-      if (!mainChartObj) {
-        const container = document.getElementById("mainChart");
-        container.innerHTML = "";
-        mainChartObj = LightweightCharts.createChart(container, {
-          layout: { background: { color: "#0d131d" }, textColor: "#cbd5e1" },
-          grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
-          timeScale: { timeVisible: true }
-        });
-        candleSeries = mainChartObj.addCandlestickSeries({
-          upColor: "#00d28a", downColor: "#ff4d6d", borderVisible: false, wickUpColor: "#00d28a", wickDownColor: "#ff4d6d"
-        });
-        magicSeries = mainChartObj.addLineSeries({ color: "#ffd166", lineWidth: 2 });
-
-        const subEl = document.getElementById("subChart");
-        subEl.innerHTML = "";
-        subChartObj = LightweightCharts.createChart(subEl, {
-          layout: { background: { color: "#0d131d" }, textColor: "#cbd5e1" },
-          grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
-          timeScale: { timeVisible: true }
-        });
-        histSeries = subChartObj.addHistogramSeries({ color: "#3b82f6" });
-      }
-
-      candleSeries.setData(candles);
-      magicSeries.setData(magic);
-      candleSeries.setMarkers(markers);
-      histSeries.setData(candles.map((c, i) => ({
-        time: c.time,
-        value: c.close - magic[i].value,
-        color: c.close >= magic[i].value ? "#00d28a" : "#ff4d6d"
-      })));
-
-      const nowStr = new Date().toLocaleTimeString();
-      document.getElementById("chartMeta").textContent = `${key} • ${candles.length} candles • Updated ${nowStr}`;
-    }
-
-    async function loadOptionPower() {
-      const key = document.getElementById("optIndex").value;
-      const res = await fetch(`${API}?mode=option_chain&instrument_key=${encodeURIComponent(key)}`);
-      const json = await res.json();
-      const rows = json?.data || [];
-      if (!rows.length) {
-        document.getElementById("opt-atm").textContent = "Market Closed / Wait for 9:15 AM";
-        return;
-      }
-      let sumC = 0, sumP = 0, netGex = 0;
-      rows.forEach(r => {
-        const cOI = r.call_options?.market_data?.oi || 0;
-        const pOI = r.put_options?.market_data?.oi || 0;
-        const cG = r.call_options?.option_greeks?.gamma || 0;
-        const pG = r.put_options?.option_greeks?.gamma || 0;
-        sumC += cOI; sumP += pOI;
-        netGex += (pOI * pG) - (cOI * cG);
-      });
-      const mid = rows[Math.floor(rows.length / 2)];
-      document.getElementById("opt-atm").textContent = mid?.strike_price || "—";
-      document.getElementById("opt-oi-press").textContent = sumP > sumC ? "Bullish (Put Writers)" : "Bearish (Call Writers)";
-      document.getElementById("opt-gex").textContent = netGex >= 0 ? "Positive (Stable)" : "Negative (Gamma Blast Zone)";
-      document.getElementById("opt-pcr-iv").textContent = `PCR: ${(sumC ? sumP / sumC : 0).toFixed(2)}`;
-    }
-
-    async function runReplay() {
-      const key = document.getElementById("replaySymbol").value;
-      const tf = document.getElementById("replayTF").value;
-      const res = await fetch(`${API}?mode=candles&instrument_key=${encodeURIComponent(key)}&interval=${tf}`);
-      const json = await res.json();
-      const raw = (json?.data?.candles || []).slice().reverse();
-      const tbody = document.getElementById("replayBody");
-      tbody.innerHTML = "";
-      if (!raw.length) {
-        tbody.innerHTML = `<tr><td colspan="7">No intraday candles returned right now. Check during/after market session.</td></tr>`;
-        return;
-      }
-
-      const candles = raw.map(c => ({
-        timeStr: c[0].slice(11, 16),
-        open: c[1], high: c[2], low: c[3], close: c[4]
-      }));
-      const magic = calcEMA(candles.map((c, i) => ({ time: i, close: c.close })), 21);
-
-      let total = 0, targets = 0, sls = 0, netPts = 0;
-      for (let i = 2; i < candles.length - 1; i++) {
-        const prev = candles[i - 1], curr = candles[i];
-        const mPrev = magic[i - 1].value, mCurr = magic[i].value;
-        let type = null, entry = curr.close, sl = 0, target = 0;
-
-        if (prev.close <= mPrev && curr.close > mCurr) {
-          type = "BUY"; sl = curr.low; const risk = Math.max(entry - sl, 1); target = entry + risk * 2;
-        } else if (prev.close >= mPrev && curr.close < mCurr) {
-          type = "SELL"; sl = curr.high; const risk = Math.max(sl - entry, 1); target = entry - risk * 2;
-        }
-        if (!type) continue;
-
-        let status = "OPEN", pts = 0;
-        for (let j = i + 1; j < candles.length; j++) {
-          const fc = candles[j];
-          if (type === "BUY") {
-            if (fc.low <= sl) { status = "SL HIT"; pts = sl - entry; break; }
-            if (fc.high >= target) { status = "TARGET HIT"; pts = target - entry; break; }
-          } else {
-            if (fc.high >= sl) { status = "SL HIT"; pts = entry - sl; break; }
-            if (fc.low <= target) { status = "TARGET HIT"; pts = entry - target; break; }
-          }
-        }
-        total++; if (status === "TARGET HIT") targets++; if (status === "SL HIT") sls++; netPts += pts;
-        const badgeClass = status === "TARGET HIT" ? "bull" : status === "SL HIT" ? "bear" : "neut";
-        tbody.innerHTML += `<tr>
-          <td>${curr.timeStr}</td>
-          <td><span class="badge ${type === 'BUY' ? 'bull' : 'bear'}">${type}</span></td>
-          <td>${entry.toFixed(2)}</td>
-          <td>${sl.toFixed(2)}</td>
-          <td>${target.toFixed(2)}</td>
-          <td><span class="badge ${badgeClass}">${status}</span></td>
-          <td>${pts.toFixed(2)}</td>
-        </tr>`;
-      }
-      document.getElementById("rp-total").textContent = total;
-      document.getElementById("rp-target").textContent = targets;
-      document.getElementById("rp-sl").textContent = sls;
-      document.getElementById("rp-pts").textContent = netPts.toFixed(2);
-    }
-
-    loadDashboard();
-    startLiveAutoRefresh();
+    // Start
+    connectWS();
+    loadCandles(currentKey, currentTf);
   </script>
 </body>
 </html>
