@@ -3,222 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DEFENDER PRO — Live Trading Terminal</title>
-  <script src="https://cdn.jsdelivr.net/npm/klinecharts@9.8.12/dist/umd/klinecharts.min.js"></script>
+  <title>DEFENDER PRO — Live Dashboard & Trade Chart</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #0b0e14;
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
     }
 
     /* Top Header */
     .topbar {
-      height: 48px;
+      height: 54px;
       background: #131722;
       border-bottom: 1px solid #2a2e39;
       display: flex;
       align-items: center;
-      padding: 0 12px;
-      gap: 8px;
-      z-index: 20;
+      padding: 0 18px;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
     .brand {
       font-weight: 800;
-      font-size: 14px;
+      font-size: 16px;
       letter-spacing: 0.6px;
       color: #38bdf8;
-      margin-right: 4px;
       white-space: nowrap;
     }
-    .view-tabs {
+    .nav-tabs {
       display: flex;
-      gap: 4px;
-      margin-right: 6px;
+      gap: 6px;
       background: #0b0e14;
-      padding: 3px;
-      border-radius: 6px;
+      padding: 4px;
+      border-radius: 8px;
       border: 1px solid #2a2e39;
     }
-    .view-tab {
+    .nav-tab {
       background: transparent;
       border: none;
       color: #94a3b8;
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .view-tab.active {
+    .nav-tab:hover { color: #f8fafc; }
+    .nav-tab.active {
       background: #1e3a5f;
       color: #38bdf8;
     }
-
-    .search-wrap {
-      position: relative;
-      width: 210px;
+    .nav-tab.trade-cta {
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      color: #0b0e14;
     }
-    .search-input {
-      width: 100%;
-      background: #1e222d;
-      border: 1px solid #363a45;
-      color: #f8fafc;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      outline: none;
-    }
-    .search-input:focus { border-color: #38bdf8; }
-    .search-results {
-      position: absolute;
-      top: 34px;
-      left: 0;
-      width: 320px;
-      max-height: 300px;
-      overflow-y: auto;
-      background: #1e222d;
-      border: 1px solid #363a45;
-      border-radius: 6px;
-      display: none;
-      box-shadow: 0 12px 24px rgba(0,0,0,0.6);
-      z-index: 60;
-    }
-    .search-item {
-      padding: 8px 10px;
-      cursor: pointer;
-      border-bottom: 1px solid #2a2e39;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-    }
-    .search-item:hover { background: #2a2e39; }
-    .search-item .sym { font-weight: 600; color: #f8fafc; }
-    .search-item .exch { color: #94a3b8; font-size: 11px; }
-
-    .tf-group {
-      display: flex;
-      gap: 2px;
-      overflow-x: auto;
-    }
-    .tf-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: #cbd5e1;
-      padding: 4px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tf-btn:hover { background: #2a2e39; }
-    .tf-btn.active {
-      background: #1e3a5f;
-      color: #38bdf8;
-      border-color: #0284c7;
-    }
+    .nav-tab.trade-cta:hover { filter: brightness(1.08); }
 
     .spacer { flex: 1; }
-
     .live-pill {
       display: flex;
       align-items: center;
       gap: 6px;
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
       background: #1e222d;
       border: 1px solid #2a2e39;
-      white-space: nowrap;
     }
     .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #ef4444;
-    }
-    .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-
-    .ai-btn {
-      background: #1e222d;
-      border: 1px solid #363a45;
-      color: #e2e8f0;
-      padding: 5px 11px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-    .ai-btn.on {
-      background: linear-gradient(90deg, #0ea5e9, #10b981);
-      color: #0b0e14;
-      border-color: transparent;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
     }
 
-    .ltp-badge {
-      font-size: 13px;
-      font-weight: 800;
-      color: #f8fafc;
-      min-width: 82px;
-      text-align: right;
-    }
-
-    /* Views */
-    .workspace {
-      flex: 1;
+    /* Main Container */
+    .container {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
       display: flex;
-      overflow: hidden;
-      position: relative;
-    }
-    .overview-panel {
-      display: none;
-      flex: 1;
       flex-direction: column;
-      padding: 16px;
-      gap: 16px;
-      overflow-y: auto;
-      background: #0b0e14;
+      gap: 18px;
     }
-    .overview-panel.active { display: flex; }
+    .view-section { display: none; flex-direction: column; gap: 18px; }
+    .view-section.active { display: flex; }
 
-    .chart-workspace {
-      display: none;
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-    }
-    .chart-workspace.active { display: flex; }
-
-    /* Market Overview Cards */
-    .ov-card {
+    /* Cards */
+    .card {
       background: #131722;
       border: 1px solid #2a2e39;
-      border-radius: 10px;
-      padding: 14px 16px;
+      border-radius: 12px;
+      padding: 18px;
     }
-    .ov-header {
+    .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 13px;
+      margin-bottom: 12px;
+      font-size: 14px;
       font-weight: 700;
       color: #f8fafc;
     }
+
+    /* Sentiment Bar */
     .sentiment-bar {
       width: 100%;
-      height: 16px;
-      border-radius: 8px;
+      height: 18px;
+      border-radius: 9px;
       overflow: hidden;
       display: flex;
       background: #1e222d;
@@ -226,205 +127,134 @@
     .sent-bull { background: #00c853; height: 100%; transition: width 0.3s ease; }
     .sent-bear { background: #ff5252; height: 100%; transition: width 0.3s ease; }
 
+    /* Sector Bars */
     .sector-chart {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
-      height: 150px;
+      gap: 12px;
+      height: 165px;
       padding-top: 12px;
       overflow-x: auto;
     }
     .sector-bar-item {
-      cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      gap: 5px;
+      gap: 6px;
       flex: 1;
-      min-width: 58px;
+      min-width: 60px;
       height: 100%;
+      cursor: pointer;
     }
-    .sector-bar-item:hover .sector-bar { filter: brightness(1.15); }
     .sector-bar {
-      width: 30px;
+      width: 32px;
       border-radius: 5px 5px 0 0;
       transition: height 0.3s ease;
     }
-    .sector-grid {
+
+    /* Grid for Live Indices */
+    .index-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
     }
-    .index-mini-card {
+    .index-card {
       background: #1e222d;
       border: 1px solid #2a2e39;
-      border-radius: 8px;
-      padding: 10px 12px;
+      border-radius: 9px;
+      padding: 12px 14px;
       cursor: pointer;
       transition: border-color 0.15s ease;
     }
-    .index-mini-card:hover { border-color: #38bdf8; }
-    .index-mini-top {
+    .index-card:hover { border-color: #38bdf8; }
+    .index-top {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
-    .index-mini-ltp {
-      font-size: 15px;
+    .index-ltp {
+      font-size: 17px;
       font-weight: 800;
       color: #f8fafc;
     }
 
-    /* Full TradingView-Style Left Drawing Toolbar */
-    .toolbar {
-      width: 48px;
-      background: #131722;
-      border-right: 1px solid #2a2e39;
+    /* Trade Chart Hub (12 TradingView Charts) */
+    .hub-banner {
+      background: linear-gradient(135deg, #131722, #1e293b);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 18px 20px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 6px 0;
-      gap: 3px;
-      overflow-y: auto;
-      scrollbar-width: none;
-    }
-    .toolbar::-webkit-scrollbar { display: none; }
-    .tool-sep {
-      width: 26px;
-      height: 1px;
-      background: #2a2e39;
-      margin: 3px 0;
-    }
-    .tool-btn {
-      width: 34px;
-      height: 32px;
-      border-radius: 6px;
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .tool-btn:hover { background: #2a2e39; color: #38bdf8; }
-    .tool-btn.active { background: #1e3a5f; color: #38bdf8; }
-
-    /* Chart Container + Overlays */
-    .chart-stage {
-      flex: 1;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      background: #0b0e14;
-      min-width: 0;
-    }
-    #chart {
-      flex: 1;
-      width: 100%;
-    }
-
-    /* Predictive AI 5-Row Dashboard Overlay */
-    .pred-dash {
-      position: absolute;
-      top: 10px;
-      right: 68px;
-      width: 210px;
-      background: rgba(19, 23, 34, 0.92);
-      border: 1px solid #363a45;
-      border-radius: 6px;
-      overflow: hidden;
-      font-size: 11px;
-      z-index: 15;
-      display: none;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
-    }
-    .pred-dash.show { display: block; }
-    .pd-row {
-      display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 8px;
-      border-bottom: 1px solid #2a2e39;
+      gap: 12px;
     }
-    .pd-row:last-child { border-bottom: none; }
-    .pd-hdr { background: #0d47a1; font-weight: 800; color: #fff; }
-    .pd-lbl { color: #cbd5e1; font-weight: 600; }
-    .pd-val { font-weight: 800; }
-
-    /* Third Umpire Verdict Box (Bottom Right) */
-    .umpire-dash {
-      position: absolute;
-      bottom: 34px;
-      right: 68px;
-      width: 210px;
-      background: rgba(19, 23, 34, 0.92);
-      border: 1px solid #363a45;
-      border-radius: 6px;
-      overflow: hidden;
+    .cat-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .chart-link-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-decoration: none;
+      background: #1e222d;
+      border: 1px solid #2a2e39;
+      border-radius: 10px;
+      padding: 14px 16px;
+      color: #f8fafc;
+      transition: all 0.15s ease;
+    }
+    .chart-link-card:hover {
+      border-color: #38bdf8;
+      background: #243044;
+      transform: translateY(-2px);
+    }
+    .chart-sym { font-size: 15px; font-weight: 800; }
+    .chart-sub { font-size: 11px; color: #94a3b8; }
+    .chart-open-tag {
+      margin-top: 6px;
       font-size: 11px;
-      z-index: 15;
-      display: none;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      font-weight: 700;
+      color: #10b981;
     }
-    .umpire-dash.show { display: block; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <div class="brand">DEFENDER PRO</div>
 
-    <div class="view-tabs">
-      <button id="tabChart" class="view-tab active">Chart</button>
-      <button id="tabOverview" class="view-tab">Market Overview</button>
-    </div>
-
-    <div class="search-wrap">
-      <input id="searchInput" class="search-input" type="text" placeholder="Search Nifty, Gold, Crude..." autocomplete="off" />
-      <div id="searchResults" class="search-results"></div>
-    </div>
-
-    <div id="activeLabel" style="font-size:12px;font-weight:800;color:#f8fafc;min-width:85px;white-space:nowrap;">NIFTY 50</div>
-
-    <div class="tf-group" id="tfGroup">
-      <button class="tf-btn" data-tf="1m">1m</button>
-      <button class="tf-btn" data-tf="2m">2m</button>
-      <button class="tf-btn" data-tf="3m">3m</button>
-      <button class="tf-btn active" data-tf="5m">5m</button>
-      <button class="tf-btn" data-tf="10m">10m</button>
-      <button class="tf-btn" data-tf="15m">15m</button>
-      <button class="tf-btn" data-tf="30m">30m</button>
-      <button class="tf-btn" data-tf="45m">45m</button>
-      <button class="tf-btn" data-tf="1h">1H</button>
-      <button class="tf-btn" data-tf="2h">2H</button>
-      <button class="tf-btn" data-tf="4h">4H</button>
-      <button class="tf-btn" data-tf="1d">1D</button>
-      <button class="tf-btn" data-tf="1w">1W</button>
-      <button class="tf-btn" data-tf="1M">1M</button>
+    <div class="nav-tabs">
+      <button id="tabDashboard" class="nav-tab active">Dashboard</button>
+      <button id="tabTradeChart" class="nav-tab trade-cta">Trade Chart</button>
     </div>
 
     <div class="spacer"></div>
 
-    <div id="ltpBadge" class="ltp-badge">--</div>
-    <button id="aiSenseBtn" class="ai-btn">AI Sense: OFF</button>
-
     <div class="live-pill">
-      <span id="wsDot" class="dot"></span>
-      <span id="wsText">Connecting</span>
+      <span class="dot"></span>
+      <span>LIVE FEED</span>
     </div>
   </div>
 
-  <div class="workspace">
-    <!-- MARKET OVERVIEW (100% LIVE FROM /api/overview) -->
-    <div id="overviewPanel" class="overview-panel">
-      <div class="ov-card">
-        <div class="ov-header">
+  <div class="container">
+    <!-- VIEW 1: LIVE DASHBOARD -->
+    <div id="viewDashboard" class="view-section active">
+      <div class="card">
+        <div class="card-header">
           <span>Live Market Sentiment (Upstox Sector Breadth)</span>
           <span id="sentimentText" style="color:#ffd600;">Loading live data...</span>
         </div>
@@ -432,521 +262,144 @@
           <div id="sentimentBull" class="sent-bull" style="width:50%;"></div>
           <div id="sentimentBear" class="sent-bear" style="width:50%;"></div>
         </div>
-        <div id="ovUpdated" style="font-size:10px;color:#64748b;margin-top:6px;">Auto-refreshes every 5s</div>
+        <div id="ovUpdated" style="font-size:11px;color:#64748b;margin-top:8px;">Auto-refreshes every 5s</div>
       </div>
 
-      <div class="ov-card">
-        <div class="ov-header">
-          <span>Sector Performance (%) — Click any bar to open chart</span>
+      <div class="card">
+        <div class="card-header">
+          <span>Sector Performance (%)</span>
+          <span style="font-size:11px;color:#94a3b8;">Click any bar to open Trade Chart</span>
         </div>
         <div id="sectorChart" class="sector-chart">
           <div style="color:#64748b;font-size:12px;">Fetching live sectors from backend...</div>
         </div>
       </div>
 
-      <div class="ov-card">
-        <div class="ov-header">
-          <span>All Live Indices & Sectors</span>
+      <div class="card">
+        <div class="card-header">
+          <span>Live Indices & Sectors</span>
         </div>
-        <div id="sectorGrid" class="sector-grid"></div>
+        <div id="sectorGrid" class="index-grid"></div>
       </div>
     </div>
 
-    <!-- CHART TERMINAL -->
-    <div id="chartWorkspace" class="chart-workspace active">
-      <!-- COMPLETE TRADINGVIEW-STYLE DRAWING TOOLBAR -->
-      <div class="toolbar">
-        <!-- Lines -->
-        <button class="tool-btn" title="Trend Line" onclick="drawTool('straightLine')">╱</button>
-        <button class="tool-btn" title="Trend Segment" onclick="drawTool('segment')">／</button>
-        <button class="tool-btn" title="Ray Line" onclick="drawTool('rayLine')">↗</button>
-        <button class="tool-btn" title="Horizontal Line" onclick="drawTool('horizontalStraightLine')">―</button>
-        <button class="tool-btn" title="Horizontal Ray" onclick="drawTool('horizontalRayLine')">→</button>
-        <button class="tool-btn" title="Horizontal Segment" onclick="drawTool('horizontalSegment')">⇸</button>
-        <button class="tool-btn" title="Vertical Line" onclick="drawTool('verticalStraightLine')">│</button>
-        <button class="tool-btn" title="Vertical Ray" onclick="drawTool('verticalRayLine')">↑</button>
-        <button class="tool-btn" title="Vertical Segment" onclick="drawTool('verticalSegment')">↕</button>
-        <div class="tool-sep"></div>
-
-        <!-- Channels & Pitchfork -->
-        <button class="tool-btn" title="Parallel Channel" onclick="drawTool('parallelStraightLine')">∥</button>
-        <button class="tool-btn" title="Price Channel" onclick="drawTool('priceChannelLine')">▤</button>
-        <button class="tool-btn" title="Price Line (Tag)" onclick="drawTool('priceLine')">₹</button>
-        <div class="tool-sep"></div>
-
-        <!-- Fib & Harmonic -->
-        <button class="tool-btn" title="Fibonacci Retracement" onclick="drawTool('fibonacciLine')">Fib</button>
-        <button class="tool-btn" title="XABCD Harmonic Pattern" onclick="drawTool('xabcd')">XAB</button>
-        <button class="tool-btn" title="ABCD Pattern" onclick="drawTool('abcd')">ABC</button>
-        <button class="tool-btn" title="Three Waves (Elliott)" onclick="drawTool('threeWaves')">123</button>
-        <button class="tool-btn" title="Five Waves (Elliott)" onclick="drawTool('fiveWaves')">1-5</button>
-        <button class="tool-btn" title="Eight Waves (Elliott)" onclick="drawTool('eightWaves')">1-8</button>
-        <div class="tool-sep"></div>
-
-        <!-- Geometric Shapes & Annotations (Custom Registered) -->
-        <button class="tool-btn" title="Rectangle / Supply-Demand Box" onclick="drawTool('rectBox')">▭</button>
-        <button class="tool-btn" title="Circle / Highlight Zone" onclick="drawTool('circleZone')">◯</button>
-        <button class="tool-btn" title="Triangle Pattern" onclick="drawTool('triangleShape')">△</button>
-        <button class="tool-btn" title="Long / Short Risk-Reward Box" onclick="drawTool('rrBox')">R:R</button>
-        <button class="tool-btn" title="Text Note" onclick="addTextNote()">T</button>
-        <div class="tool-sep"></div>
-
-        <!-- Magnet & Clear -->
-        <button id="magnetBtn" class="tool-btn" title="Magnet Mode (Snap to OHLC)" onclick="toggleMagnet()">🧲</button>
-        <button class="tool-btn" title="Remove All Drawings" onclick="chart.removeOverlay()">🗑</button>
+    <!-- VIEW 2: TRADE CHART (DIRECT TRADINGVIEW LINKS) -->
+    <div id="viewTradeChart" class="view-section">
+      <div class="hub-banner">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#f8fafc;">Launch Live TradingView Chart</div>
+          <div id="sourceLabel" style="font-size:12px;color:#94a3b8;margin-top:4px;">
+            Showing Default Defender Pro Charts (DEFENDER PRO + THIRD UMPIRE)
+          </div>
+        </div>
+        <a id="primaryTvBtn" href="https://www.tradingview.com/chart/" target="_blank" class="nav-tab trade-cta" style="text-decoration:none;padding:10px 18px;font-size:13px;">
+          Open Main TradingView ↗
+        </a>
       </div>
 
-      <div class="chart-stage">
-        <div id="chart"></div>
+      <!-- Indian Indices -->
+      <div class="card">
+        <div class="cat-title">Indian Indices</div>
+        <div id="gridIndices" class="chart-grid"></div>
+      </div>
 
-        <!-- PREDICTIVE AI 5-ROW OVERLAY -->
-        <div id="predDash" class="pred-dash">
-          <div class="pd-row pd-hdr">
-            <span>PREDICTIVE AI</span>
-            <span id="pdMode" style="color:#ffd600;">INDEX MODE</span>
-          </div>
-          <div class="pd-row"><span class="pd-lbl">NEXT MOVE</span><span id="pdNextMove" class="pd-val">--</span></div>
-          <div class="pd-row"><span class="pd-lbl">ABSORPTION</span><span id="pdAbsorb" class="pd-val">--</span></div>
-          <div class="pd-row"><span class="pd-lbl">TRAP ZONE</span><span id="pdTrap" class="pd-val">--</span></div>
-          <div class="pd-row"><span class="pd-lbl">VOL FORCE</span><span id="pdVol" class="pd-val">--</span></div>
-          <div class="pd-row" style="background:#0d47a1;"><span class="pd-lbl" style="color:#fff;">VERDICT</span><span id="pdVerdict" class="pd-val" style="color:#ffd600;">WAIT</span></div>
-        </div>
+      <!-- MCX Commodities -->
+      <div class="card">
+        <div class="cat-title">MCX Commodities</div>
+        <div id="gridMcx" class="chart-grid"></div>
+      </div>
 
-        <!-- THIRD UMPIRE VERDICT OVERLAY -->
-        <div id="umpireDash" class="umpire-dash">
-          <div class="pd-row" style="background:#1e222d;">
-            <span id="uStatus" style="font-weight:700;color:#ffd600;">--</span>
-            <span id="uPct" style="font-weight:700;color:#fff;">--</span>
-          </div>
-          <div class="pd-row"><span id="uVol" class="pd-lbl">Vol: --</span><span id="uVolForce" class="pd-val" style="color:#ffd600;">--</span></div>
-          <div class="pd-row"><span id="uMomentum" class="pd-lbl">Mom: --</span><span id="uZone" class="pd-val">--</span></div>
-          <div class="pd-row" style="background:#0d47a1;"><span style="font-weight:800;color:#fff;">3RD UMPIRE</span><span id="uVerdict" class="pd-val" style="color:#ffd600;">WAIT</span></div>
-        </div>
+      <!-- Crypto -->
+      <div class="card">
+        <div class="cat-title">Crypto</div>
+        <div id="gridCrypto" class="chart-grid"></div>
+      </div>
+
+      <!-- Forex & Global -->
+      <div class="card">
+        <div class="cat-title">Forex & Global</div>
+        <div id="gridForex" class="chart-grid"></div>
       </div>
     </div>
   </div>
 
   <script>
     const BACKEND_HTTP = "https://defenderpro-backend.onrender.com";
-    const BACKEND_WS = "wss://defenderpro-backend.onrender.com/live";
 
-    let currentKey = "NSE_INDEX|Nifty 50";
-    let currentName = "NIFTY 50";
-    let currentTf = "5m";
-    let lastBar = null;
-    let ws = null;
-    let aiSenseOn = false;
-    let thirdUmpirePaneId = null;
-    let magnetMode = "normal";
-
-    const tfMsMap = {
-      "1m": 60_000, "2m": 120_000, "3m": 180_000, "5m": 300_000,
-      "10m": 600_000, "15m": 900_000, "30m": 1_800_000, "45m": 2_700_000,
-      "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
-      "1d": 86_400_000, "1w": 604_800_000, "1M": 2_592_000_000,
+    // YAHAN APNE ASLI SHARED TRADINGVIEW CHART LINKS PASTE KAREIN
+    const DEFAULT_CHARTS = {
+      indices: [
+        { name: "NIFTY 50", sub: "NSE Index • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=NSE%3ANIFTY" },
+        { name: "BANK NIFTY", sub: "NSE Index • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=NSE%3ABANKNIFTY" },
+        { name: "SENSEX", sub: "BSE Index • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=BSE%3ASENSEX" },
+      ],
+      mcx: [
+        { name: "CRUDE OIL", sub: "MCX Futures • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=MCX%3ACRUDEOILM1!" },
+        { name: "NATURAL GAS", sub: "MCX Futures • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=MCX%3ANATGASMINI1!" },
+        { name: "GOLD", sub: "MCX Futures • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=MCX%3AGOLD1!" },
+        { name: "SILVER", sub: "MCX Futures • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=MCX%3ASILVER1!" },
+      ],
+      crypto: [
+        { name: "BTCUSD", sub: "Bitcoin • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=BITSTAMP%3ABTCUSD" },
+        { name: "ETHUSD", sub: "Ethereum • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=BITSTAMP%3AETHUSD" },
+      ],
+      forex: [
+        { name: "XAUUSD", sub: "Gold Spot • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=OANDA%3AXAUUSD" },
+        { name: "USOIL", sub: "WTI Crude • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=TVC%3AUSOIL" },
+        { name: "EURUSD", sub: "Forex Pair • 5m", url: "https://www.tradingview.com/chart/x1Hgho47/?symbol=FX%3AEURUSD" },
+      ],
     };
 
-    // Register Custom Drawing Overlays (Rectangle, Circle, Triangle, Risk-Reward, Text)
-    klinecharts.registerOverlay({
-      name: "rectBox",
-      totalStep: 3,
-      needDefaultPointFigure: true,
-      needDefaultXAxisFigure: true,
-      needDefaultYAxisFigure: true,
-      createPointFigures: ({ coordinates }) => {
-        if (coordinates.length === 2) {
-          const x1 = Math.min(coordinates[0].x, coordinates[1].x);
-          const y1 = Math.min(coordinates[0].y, coordinates[1].y);
-          const w = Math.abs(coordinates[1].x - coordinates[0].x);
-          const h = Math.abs(coordinates[1].y - coordinates[0].y);
-          return [{
-            type: "rect",
-            attrs: { x: x1, y: y1, width: w, height: h },
-            styles: { style: "stroke_fill", color: "rgba(56, 189, 248, 0.16)", borderColor: "#38bdf8", borderSize: 1.5 },
-          }];
-        }
-        return [];
-      },
-    });
+    // Check if user followed an Academy Owner with custom link
+    const followedLink = localStorage.getItem("followedAcademyChartUrl");
+    const followedName = localStorage.getItem("followedAcademyName");
 
-    klinecharts.registerOverlay({
-      name: "circleZone",
-      totalStep: 3,
-      needDefaultPointFigure: true,
-      createPointFigures: ({ coordinates }) => {
-        if (coordinates.length === 2) {
-          const dx = coordinates[1].x - coordinates[0].x;
-          const dy = coordinates[1].y - coordinates[0].y;
-          const r = Math.sqrt(dx * dx + dy * dy);
-          return [{
-            type: "circle",
-            attrs: { x: coordinates[0].x, y: coordinates[0].y, r },
-            styles: { style: "stroke_fill", color: "rgba(255, 214, 0, 0.15)", borderColor: "#ffd600", borderSize: 1.5 },
-          }];
-        }
-        return [];
-      },
-    });
-
-    klinecharts.registerOverlay({
-      name: "triangleShape",
-      totalStep: 4,
-      needDefaultPointFigure: true,
-      createPointFigures: ({ coordinates }) => {
-        if (coordinates.length >= 2) {
-          return [{
-            type: "polygon",
-            attrs: { coordinates },
-            styles: { style: "stroke_fill", color: "rgba(168, 85, 247, 0.16)", borderColor: "#a855f7", borderSize: 1.5 },
-          }];
-        }
-        return [];
-      },
-    });
-
-    klinecharts.registerOverlay({
-      name: "rrBox",
-      totalStep: 3,
-      needDefaultPointFigure: true,
-      needDefaultYAxisFigure: true,
-      createPointFigures: ({ coordinates }) => {
-        if (coordinates.length === 2) {
-          const x1 = Math.min(coordinates[0].x, coordinates[1].x);
-          const w = Math.max(Math.abs(coordinates[1].x - coordinates[0].x), 60);
-          const yEntry = coordinates[0].y;
-          const yTarget = coordinates[1].y;
-          const diff = yTarget - yEntry;
-          const yStop = yEntry - diff * 0.5;
-          return [
-            {
-              type: "rect",
-              attrs: { x: x1, y: Math.min(yEntry, yTarget), width: w, height: Math.abs(diff) },
-              styles: { style: "stroke_fill", color: "rgba(0, 230, 118, 0.2)", borderColor: "#00e676", borderSize: 1 },
-            },
-            {
-              type: "rect",
-              attrs: { x: x1, y: Math.min(yEntry, yStop), width: w, height: Math.abs(yStop - yEntry) },
-              styles: { style: "stroke_fill", color: "rgba(255, 23, 68, 0.2)", borderColor: "#ff1744", borderSize: 1 },
-            },
-          ];
-        }
-        return [];
-      },
-    });
-
-    klinecharts.registerOverlay({
-      name: "textNote",
-      totalStep: 2,
-      needDefaultPointFigure: true,
-      createPointFigures: ({ coordinates, overlay }) => {
-        if (coordinates.length === 1) {
-          return [{
-            type: "text",
-            attrs: { x: coordinates[0].x, y: coordinates[0].y, text: overlay.extendData || "Note", baseline: "bottom" },
-            styles: { color: "#ffd600", size: 13, weight: "bold" },
-          }];
-        }
-        return [];
-      },
-    });
-
-    function drawTool(name) {
-      chart.createOverlay({ name, mode: magnetMode });
-    }
-
-    function addTextNote() {
-      const txt = prompt("Enter chart note:", "Key Level");
-      if (txt) {
-        chart.createOverlay({ name: "textNote", extendData: txt, mode: magnetMode });
+    function renderCharts() {
+      if (followedLink) {
+        document.getElementById("sourceLabel").textContent =
+          `Following Academy: ${followedName || "Partner"} — Custom Shared Chart Active`;
+        document.getElementById("primaryTvBtn").href = followedLink;
+      } else {
+        document.getElementById("primaryTvBtn").href = DEFAULT_CHARTS.indices[0].url;
       }
+
+      const makeCards = (items) =>
+        items
+          .map((item) => {
+            const href = followedLink || item.url;
+            return `
+              <a class="chart-link-card" href="${href}" target="_blank">
+                <span class="chart-sym">${item.name}</span>
+                <span class="chart-sub">${item.sub}</span>
+                <span class="chart-open-tag">Open on TradingView ↗</span>
+              </a>`;
+          })
+          .join("");
+
+      document.getElementById("gridIndices").innerHTML = makeCards(DEFAULT_CHARTS.indices);
+      document.getElementById("gridMcx").innerHTML = makeCards(DEFAULT_CHARTS.mcx);
+      document.getElementById("gridCrypto").innerHTML = makeCards(DEFAULT_CHARTS.crypto);
+      document.getElementById("gridForex").innerHTML = makeCards(DEFAULT_CHARTS.forex);
     }
 
-    function toggleMagnet() {
-      const btn = document.getElementById("magnetBtn");
-      magnetMode = magnetMode === "normal" ? "weak_magnet" : "normal";
-      btn.classList.toggle("active", magnetMode !== "normal");
+    // Tab Switching
+    const tabDashboard = document.getElementById("tabDashboard");
+    const tabTradeChart = document.getElementById("tabTradeChart");
+    const viewDashboard = document.getElementById("viewDashboard");
+    const viewTradeChart = document.getElementById("viewTradeChart");
+
+    function openTab(tab) {
+      const isDash = tab === "dashboard";
+      tabDashboard.classList.toggle("active", isDash);
+      tabTradeChart.classList.toggle("active", !isDash);
+      viewDashboard.classList.toggle("active", isDash);
+      viewTradeChart.classList.toggle("active", !isDash);
     }
 
-    // Math Helpers for Defender Pro + Third Umpire
-    const clamp = (v, mn, mx) => Math.max(mn, Math.min(mx, v));
-    function emaArr(vals, len) {
-      const k = 2 / (len + 1);
-      const out = [];
-      let prev = vals[0] || 0;
-      for (let i = 0; i < vals.length; i++) {
-        const cur = i === 0 ? vals[i] : vals[i] * k + prev * (1 - k);
-        out.push(cur);
-        prev = cur;
-      }
-      return out;
-    }
-    function smaArr(vals, len) {
-      const out = [];
-      let sum = 0;
-      for (let i = 0; i < vals.length; i++) {
-        sum += vals[i];
-        if (i >= len) sum -= vals[i - len];
-        out.push(sum / Math.min(i + 1, len));
-      }
-      return out;
-    }
-    function rsiArr(closes, len) {
-      const out = [50];
-      let avgG = 0, avgL = 0;
-      for (let i = 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const g = diff > 0 ? diff : 0;
-        const l = diff < 0 ? -diff : 0;
-        avgG = (avgG * (len - 1) + g) / len;
-        avgL = (avgL * (len - 1) + l) / len;
-        const rs = avgL === 0 ? 100 : avgG / avgL;
-        out.push(100 - 100 / (1 + rs));
-      }
-      return out;
-    }
+    tabDashboard.addEventListener("click", () => openTab("dashboard"));
+    tabTradeChart.addEventListener("click", () => openTab("trade"));
 
-    // Register Custom Indicator: DEFENDER_MAGIC
-    klinecharts.registerIndicator({
-      name: "DEFENDER_MAGIC",
-      shortName: "DEFENDER PRO",
-      series: "price",
-      figures: [{ key: "magic", title: "Magic Line: ", type: "line" }],
-      styles: { lines: [{ size: 3, color: "#ffd600" }] },
-      calc: (dataList) => {
-        if (!dataList.length) return [];
-        const hlc3 = dataList.map((d) => (d.high + d.low + d.close) / 3);
-        const fast = emaArr(hlc3, 20);
-        const slow = smaArr(fast, 5);
-        return dataList.map((d, i) => ({ magic: (fast[i] + slow[i]) / 2 }));
-      },
-    });
-
-    // Register Custom Indicator: THIRD_UMPIRE
-    klinecharts.registerIndicator({
-      name: "THIRD_UMPIRE",
-      shortName: "3RD UMPIRE",
-      figures: [
-        { key: "zero", title: "Zero: ", type: "line" },
-        { key: "dir", title: "Dir: ", type: "line" },
-        { key: "sig", title: "Sig: ", type: "line" },
-      ],
-      styles: {
-        lines: [
-          { size: 2, color: "#475569" },
-          { size: 2, color: "#00e676" },
-          { size: 1, color: "#ff9800" },
-        ],
-      },
-      calc: (dataList) => {
-        if (!dataList.length) return [];
-        const closes = dataList.map((d) => d.close);
-        const hlc3 = dataList.map((d) => (d.high + d.low + d.close) / 3);
-        const esa = emaArr(hlc3, 9);
-        const absDiff = hlc3.map((v, i) => Math.abs(v - esa[i]));
-        const dArr = emaArr(absDiff, 9);
-        const ci = hlc3.map((v, i) => clamp(dArr[i] > 0 ? (v - esa[i]) / (0.015 * dArr[i]) : 0, -150, 150));
-        const wt1 = emaArr(ci, 18);
-        const rsi = rsiArr(closes, 12);
-        const dirRaw = wt1.map((w, i) => clamp(w * 0.7 + ((rsi[i] - 50) * 2) * 0.3, -95, 95));
-        const sig = emaArr(dirRaw, 3);
-        return dataList.map((bar, i) => ({ zero: 0, dir: dirRaw[i], sig: sig[i] }));
-      },
-    });
-
-    // Init KLineChart
-    const chart = klinecharts.init("chart", {
-      styles: {
-        grid: {
-          show: true,
-          horizontal: { color: "#1e222d" },
-          vertical: { color: "#1e222d" },
-        },
-        candle: {
-          bar: {
-            upColor: "#26a69a",
-            downColor: "#ef5350",
-            noChangeColor: "#888888",
-            upBorderColor: "#26a69a",
-            downBorderColor: "#ef5350",
-            upWickColor: "#26a69a",
-            downWickColor: "#ef5350",
-          },
-          priceMark: {
-            last: {
-              show: true,
-              upColor: "#26a69a",
-              downColor: "#ef5350",
-              text: { color: "#ffffff" },
-            },
-          },
-        },
-        xAxis: { axisLine: { color: "#2a2e39" }, tickText: { color: "#94a3b8" } },
-        yAxis: { axisLine: { color: "#2a2e39" }, tickText: { color: "#94a3b8" } },
-        crosshair: {
-          horizontal: { line: { color: "#475569" } },
-          vertical: { line: { color: "#475569" } },
-        },
-      },
-    });
-
-    function updateOverlays() {
-      const data = chart.getDataList();
-      if (!data || data.length < 25) return;
-      const last = data[data.length - 1];
-      const prev = data[data.length - 2];
-
-      const hlc3 = data.map((d) => (d.high + d.low + d.close) / 3);
-      const magic = (emaArr(hlc3, 20).slice(-1)[0] + smaArr(emaArr(hlc3, 20), 5).slice(-1)[0]) / 2;
-      const isBull = last.close > magic;
-
-      const vols = data.slice(-20).map((d) => d.volume || 0);
-      const avgVol = vols.reduce((a, b) => a + b, 0) / vols.length;
-      const volForce = avgVol > 0 ? Math.round(clamp((last.volume / avgVol) * 42, 5, 100)) : 50;
-
-      const cRange = last.high - last.low;
-      const cBody = Math.abs(last.close - last.open);
-      const upperWick = last.high - Math.max(last.close, last.open);
-      const lowerWick = Math.min(last.close, last.open) - last.low;
-      const bullAbsorb = upperWick > cBody * 1.35 && last.close >= last.open;
-      const bearAbsorb = lowerWick > cBody * 1.35 && last.close <= last.open;
-
-      document.getElementById("pdMode").textContent = currentKey.includes("FUT") ? "FUTURE MODE" : "INDEX MODE";
-      const nmEl = document.getElementById("pdNextMove");
-      nmEl.textContent = isBull ? "BLAST UP ▲" : "BLAST DN ▼";
-      nmEl.style.color = isBull ? "#00e676" : "#ff5252";
-
-      const abEl = document.getElementById("pdAbsorb");
-      abEl.textContent = bearAbsorb ? "SELLERS TRAPPED ▲" : bullAbsorb ? "BUYERS TRAPPED ▼" : "CLEAN FLOW";
-      abEl.style.color = bearAbsorb ? "#00e676" : bullAbsorb ? "#ff5252" : "#cbd5e1";
-
-      const trapEl = document.getElementById("pdTrap");
-      trapEl.textContent = cRange > 0 && cBody / cRange < 0.3 ? "CHOP / TRAP" : "CLEAR";
-      trapEl.style.color = cRange > 0 && cBody / cRange < 0.3 ? "#ffd600" : "#00e676";
-
-      const vfEl = document.getElementById("pdVol");
-      vfEl.textContent = `${volForce}%`;
-      vfEl.style.color = volForce >= 65 ? "#00e676" : volForce >= 40 ? "#ffd600" : "#ff5252";
-
-      const vdEl = document.getElementById("pdVerdict");
-      vdEl.textContent = isBull && !bullAbsorb ? "READY BUY" : !isBull && !bearAbsorb ? "READY SELL" : "WAIT";
-      vdEl.style.color = vdEl.textContent === "READY BUY" ? "#00e676" : vdEl.textContent === "READY SELL" ? "#ff5252" : "#ffd600";
-
-      const buyPct = cRange > 0 ? Math.round(((last.close - last.low) / cRange) * 100) : 50;
-      const uStatus = document.getElementById("uStatus");
-      uStatus.textContent = isBull ? "Long Buildup" : "Short Buildup";
-      uStatus.style.color = isBull ? "#00e676" : "#ff5252";
-      document.getElementById("uPct").textContent = `${isBull ? buyPct : 100 - buyPct}%`;
-      document.getElementById("uVol").textContent = `Vol: ${(last.volume || 0).toLocaleString()}`;
-      document.getElementById("uVolForce").textContent = `VF: ${volForce}%`;
-      const fastMom = Math.abs(last.close - prev.close) > cRange * 0.5;
-      document.getElementById("uMomentum").textContent = `Mom: ${fastMom ? "FAST" : "SLOW"}`;
-      document.getElementById("uZone").textContent = isBull ? "BULLISH" : "BEARISH";
-      document.getElementById("uZone").style.color = isBull ? "#00e676" : "#ff5252";
-      const uv = document.getElementById("uVerdict");
-      uv.textContent = isBull && fastMom ? "BUY APPROVED ✔" : !isBull && fastMom ? "SELL APPROVED ✔" : "WAIT / REJECT";
-      uv.style.color = uv.textContent.includes("BUY") ? "#00e676" : uv.textContent.includes("SELL") ? "#ff5252" : "#ffd600";
-    }
-
-    async function loadCandles(key, tf) {
-      document.getElementById("activeLabel").textContent = currentName;
-      lastBar = null;
-      try {
-        const res = await fetch(`${BACKEND_HTTP}/api/candles?instrument_key=${encodeURIComponent(key)}&tf=${tf}`);
-        const data = await res.json();
-        const candles = data.candles || [];
-        chart.applyNewData(candles);
-        if (candles.length > 0) {
-          lastBar = { ...candles[candles.length - 1] };
-          document.getElementById("ltpBadge").textContent = lastBar.close.toFixed(2);
-        }
-        if (aiSenseOn) updateOverlays();
-      } catch (e) {
-        console.error("Candle load error:", e);
-      }
-      subscribeSymbol(key);
-    }
-
-    let subscribedKey = null;
-
-    function connectWS() {
-      const dot = document.getElementById("wsDot");
-      const text = document.getElementById("wsText");
-      ws = new WebSocket(BACKEND_WS);
-
-      ws.onopen = () => {
-        dot.classList.add("online");
-        text.textContent = "LIVE";
-        subscribeSymbol(currentKey);
-      };
-
-      ws.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          if (msg.type !== "tick" || typeof msg.ltp !== "number") return;
-          if (msg.instrument_key && msg.instrument_key !== currentKey) return;
-
-          const ltp = msg.ltp;
-          document.getElementById("ltpBadge").textContent = ltp.toFixed(2);
-
-          const bucketMs = tfMsMap[currentTf] || 300_000;
-          const barTs = Math.floor(msg.timestamp / bucketMs) * bucketMs;
-
-          if (!lastBar || barTs > lastBar.timestamp) {
-            lastBar = { timestamp: barTs, open: ltp, high: ltp, low: ltp, close: ltp, volume: 0 };
-          } else {
-            lastBar.high = Math.max(lastBar.high, ltp);
-            lastBar.low = Math.min(lastBar.low, ltp);
-            lastBar.close = ltp;
-          }
-          chart.updateData(lastBar);
-          if (aiSenseOn) updateOverlays();
-        } catch {}
-      };
-
-      ws.onclose = () => {
-        dot.classList.remove("online");
-        text.textContent = "Reconnecting";
-        setTimeout(connectWS, 2500);
-      };
-    }
-
-    function subscribeSymbol(key) {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        if (subscribedKey && subscribedKey !== key) {
-          ws.send(JSON.stringify({ action: "unsubscribe", instrument_key: subscribedKey }));
-        }
-        subscribedKey = key;
-        ws.send(JSON.stringify({ action: "subscribe", instrument_key: key }));
-      }
-    }
-
-    function openSymbol(key, name) {
-      currentKey = key;
-      currentName = name;
-      switchTab("chart");
-      loadCandles(currentKey, currentTf);
-    }
-
-    const tabChart = document.getElementById("tabChart");
-    const tabOverview = document.getElementById("tabOverview");
-    const chartWorkspace = document.getElementById("chartWorkspace");
-    const overviewPanel = document.getElementById("overviewPanel");
-
-    function switchTab(mode) {
-      const isChart = mode === "chart";
-      tabChart.classList.toggle("active", isChart);
-      tabOverview.classList.toggle("active", !isChart);
-      chartWorkspace.classList.toggle("active", isChart);
-      overviewPanel.classList.toggle("active", !isChart);
-      if (isChart) setTimeout(() => chart.resize(), 50);
-    }
-
-    tabChart.addEventListener("click", () => switchTab("chart"));
-    tabOverview.addEventListener("click", () => {
-      switchTab("overview");
-      loadLiveOverview();
-    });
-
+    // Live Market Overview (/api/overview)
     async function loadLiveOverview() {
       try {
         const res = await fetch(`${BACKEND_HTTP}/api/overview`);
@@ -965,11 +418,11 @@
         const maxAbs = Math.max(...data.sectors.map((s) => Math.abs(s.pct)), 0.5);
         document.getElementById("sectorChart").innerHTML = data.sectors
           .map((s) => {
-            const h = Math.max((Math.abs(s.pct) / maxAbs) * 105, 8);
+            const h = Math.max((Math.abs(s.pct) / maxAbs) * 115, 8);
             const color = s.pct >= 0 ? "#00c853" : "#ff5252";
             const sign = s.pct >= 0 ? "+" : "";
             return `
-              <div class="sector-bar-item" onclick="openSymbol('${s.key}', '${s.label}')">
+              <div class="sector-bar-item" onclick="openTab('trade')">
                 <span style="font-size:10px;color:${color};font-weight:700;">${sign}${s.pct}%</span>
                 <div class="sector-bar" style="height:${h}px;background:${color};"></div>
                 <span style="font-size:9px;color:#94a3b8;text-align:center;">${s.label}</span>
@@ -982,12 +435,12 @@
             const color = s.pct >= 0 ? "#00e676" : "#ff5252";
             const sign = s.pct >= 0 ? "+" : "";
             return `
-              <div class="index-mini-card" onclick="openSymbol('${s.key}', '${s.label}')">
-                <div class="index-mini-top">
+              <div class="index-card" onclick="openTab('trade')">
+                <div class="index-top">
                   <span>${s.label}</span>
                   <span style="color:${color};">${sign}${s.pct}%</span>
                 </div>
-                <div class="index-mini-ltp">${Number(s.ltp || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <div class="index-ltp">${Number(s.ltp || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
               </div>`;
           })
           .join("");
@@ -996,86 +449,7 @@
       }
     }
 
-    document.querySelectorAll(".tf-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tf-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentTf = btn.dataset.tf;
-        loadCandles(currentKey, currentTf);
-      });
-    });
-
-    const aiBtn = document.getElementById("aiSenseBtn");
-    const predDash = document.getElementById("predDash");
-    const umpireDash = document.getElementById("umpireDash");
-
-    aiBtn.addEventListener("click", () => {
-      aiSenseOn = !aiSenseOn;
-      aiBtn.classList.toggle("on", aiSenseOn);
-      aiBtn.textContent = aiSenseOn ? "AI Sense: ON" : "AI Sense: OFF";
-      predDash.classList.toggle("show", aiSenseOn);
-      umpireDash.classList.toggle("show", aiSenseOn);
-
-      if (aiSenseOn) {
-        chart.createIndicator("DEFENDER_MAGIC", true, { id: "candle_pane" });
-        thirdUmpirePaneId = chart.createIndicator("THIRD_UMPIRE", false, { height: 130 });
-        updateOverlays();
-      } else {
-        chart.removeIndicator("candle_pane", "DEFENDER_MAGIC");
-        if (thirdUmpirePaneId) {
-          chart.removeIndicator(thirdUmpirePaneId, "THIRD_UMPIRE");
-          thirdUmpirePaneId = null;
-        }
-      }
-    });
-
-    const searchInput = document.getElementById("searchInput");
-    const searchResults = document.getElementById("searchResults");
-    let searchTimer = null;
-
-    searchInput.addEventListener("input", () => {
-      clearTimeout(searchTimer);
-      const q = searchInput.value.trim();
-      if (!q) {
-        searchResults.style.display = "none";
-        return;
-      }
-      searchTimer = setTimeout(async () => {
-        try {
-          const r = await fetch(`${BACKEND_HTTP}/api/search?q=${encodeURIComponent(q)}`);
-          const json = await r.json();
-          const list = json?.data || [];
-          searchResults.innerHTML = "";
-          if (list.length === 0) {
-            searchResults.style.display = "none";
-            return;
-          }
-          list.slice(0, 15).forEach((item) => {
-            const div = document.createElement("div");
-            div.className = "search-item";
-            const name = item.trading_symbol || item.name || item.instrument_key;
-            const exch = item.exchange || item.segment || "";
-            div.innerHTML = `<span class="sym">${name}</span><span class="exch">${exch}</span>`;
-            div.onclick = () => {
-              searchResults.style.display = "none";
-              searchInput.value = "";
-              openSymbol(item.instrument_key, name);
-            };
-            searchResults.appendChild(div);
-          });
-          searchResults.style.display = "block";
-        } catch {}
-      }, 280);
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".search-wrap")) {
-        searchResults.style.display = "none";
-      }
-    });
-
-    connectWS();
-    loadCandles(currentKey, currentTf);
+    renderCharts();
     loadLiveOverview();
     setInterval(loadLiveOverview, 5000);
   </script>
