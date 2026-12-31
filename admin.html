@@ -22,7 +22,7 @@
     .pin-box p { color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
 
     /* Main Panel */
-    #adminView { display: none; max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+    #adminView { display: none; max-width: 1220px; margin: 0 auto; padding: 24px 16px; }
     header {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
       padding-bottom: 18px; border-bottom: 1px solid #1e2433; margin-bottom: 24px;
@@ -46,20 +46,21 @@
     }
     .btn {
       padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600;
-      cursor: pointer; font-size: 13px; transition: 0.2s;
+      cursor: pointer; font-size: 13px; transition: 0.2s; text-decoration: none; display: inline-block;
     }
     .btn-red { background: #f43f5e; color: #fff; }
     .btn-red:hover { background: #e11d48; }
     .btn-green { background: #10b981; color: #052e16; }
     .btn-green:hover { background: #34d399; }
+    .btn-cyan { background: #0284c7; color: #fff; }
     .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
     .btn-danger { background: #ef4444; color: #fff; }
 
     .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
-    th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid #1e2433; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 700px; }
+    th, td { padding: 10px 10px; text-align: left; border-bottom: 1px solid #1e2433; vertical-align: middle; }
     th { color: #94a3b8; font-size: 12px; text-transform: uppercase; }
     .badge-ok { color: #4ade80; font-weight: 700; }
     .badge-wait { color: #facc15; font-weight: 700; }
@@ -84,13 +85,36 @@
     <header>
       <h1><span>DEFENDER</span> PRO — Master Admin Panel</h1>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="terminal.html" class="btn btn-dark">Open Web Terminal</a>
+        <a href="dashboard.html" class="btn btn-dark">User Dashboard</a>
+        <a href="defenderpro-browser.html" class="btn btn-cyan">AI Charting ↗</a>
         <a href="index.html" class="btn btn-dark">Home</a>
         <button class="btn btn-danger" onclick="logoutAdmin()">Logout</button>
       </div>
     </header>
 
-    <!-- 1. Demo Key Generator (Auto-Expiry) -->
+    <!-- 1. Partner User Onboarding Requests (NEW) -->
+    <div class="card">
+      <div class="card-head">
+        <h3>Partner User Onboarding Requests</h3>
+        <button class="btn btn-dark btn-sm" onclick="loadUserRequests()">Refresh Queue</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>User Name</th>
+            <th>Phone / City</th>
+            <th>TradingView ID</th>
+            <th>UTR / Payment</th>
+            <th>Partner Code</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="userRequestsTable"></tbody>
+      </table>
+    </div>
+
+    <!-- 2. Demo Key Generator (Auto-Expiry) -->
     <div class="card">
       <div class="card-head">
         <h3>Demo Key Generator (Auto-Expiry)</h3>
@@ -120,7 +144,7 @@
       </table>
     </div>
 
-    <!-- 2. Franchises Management -->
+    <!-- 3. Franchises Management -->
     <div class="card">
       <div class="card-head">
         <h3>Franchise / Partner Requests</h3>
@@ -143,20 +167,21 @@
       </table>
     </div>
 
-    <!-- 3. Registered Students -->
+    <!-- 4. Registered Users (with Direct Demo Trading Approval) -->
     <div class="card">
       <div class="card-head">
-        <h3>Registered Students</h3>
-        <button class="btn btn-green" onclick="exportStudentExcel()">Export Students (.xlsx)</button>
+        <h3>Registered Users</h3>
+        <button class="btn btn-green" onclick="exportStudentExcel()">Export Users (.xlsx)</button>
       </div>
       <table>
         <thead>
           <tr>
             <th>Name</th>
-            <th>Mobile</th>
-            <th>City</th>
+            <th>Mobile / City</th>
+            <th>TV ID</th>
             <th>Partner Code</th>
-            <th>Academy</th>
+            <th>Virtual Balance</th>
+            <th>Demo Trading</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -185,7 +210,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const ADMIN_PIN = "1989"; // Change your PIN here if needed
+    const ADMIN_PIN = "1989";
     let allDemoKeys = [];
     let allFranchises = [];
     let allStudents = [];
@@ -209,12 +234,78 @@
       if (localStorage.getItem("dp_admin_ok") !== "1") return;
       document.getElementById("pinView").style.display = "none";
       document.getElementById("adminView").style.display = "block";
+      loadUserRequests();
       loadDemoKeys();
       loadFranchises();
       loadStudents();
     }
 
-    // ---- 1. DEMO KEYS ----
+    // ---- 1. PARTNER USER REQUESTS ----
+    window.loadUserRequests = async function () {
+      const tbody = document.getElementById("userRequestsTable");
+      const snap = await getDocs(collection(db, "user_requests"));
+      tbody.innerHTML = "";
+      let count = 0;
+
+      snap.forEach((d) => {
+        const r = d.data();
+        count++;
+        const isDone = r.status === "approved";
+        tbody.innerHTML += `<tr>
+          <td><b>${r.name || "-"}</b></td>
+          <td>${r.phone || "-"}<br/><span style="color:#94a3b8;font-size:11px;">${r.city || "-"}</span></td>
+          <td><code>${r.tvId || "-"}</code></td>
+          <td>${r.utr || "-"}</td>
+          <td><b>${r.partnerCode || "-"}</b></td>
+          <td class="${isDone ? 'badge-ok' : 'badge-wait'}">${isDone ? 'Approved' : 'Pending'}</td>
+          <td style="display:flex; gap:6px;">
+            ${!isDone ? `<button class="btn btn-sm btn-green" onclick="approveUserRequest('${d.id}', '${encodeURIComponent(r.name||'')}', '${encodeURIComponent(r.phone||'')}', '${encodeURIComponent(r.city||'')}', '${encodeURIComponent(r.tvId||'')}', '${encodeURIComponent(r.partnerCode||'')}')">Approve & Copy TV</button>` : ""}
+            <button class="btn btn-sm btn-danger" onclick="deleteUserRequest('${d.id}')">Delete</button>
+          </td>
+        </tr>`;
+      });
+
+      if (count === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">No partner user requests pending.</td></tr>`;
+      }
+    };
+
+    window.approveUserRequest = async function (reqId, name, phone, city, tvId, partnerCode) {
+      const n = decodeURIComponent(name);
+      const p = decodeURIComponent(phone);
+      const c = decodeURIComponent(city);
+      const tv = decodeURIComponent(tvId);
+      const code = decodeURIComponent(partnerCode);
+
+      if (tv && navigator.clipboard) {
+        navigator.clipboard.writeText(tv).catch(() => {});
+      }
+
+      // Add user to mapped students collection
+      await addDoc(collection(db, "students"), {
+        name: n,
+        phone: p,
+        city: c,
+        tvId: tv,
+        partnerCode: code,
+        demoBalance: 0,
+        demoApproved: true,
+        createdAt: serverTimestamp()
+      });
+
+      await updateDoc(doc(db, "user_requests", reqId), { status: "approved" });
+      alert(`Approved "${n}"!\nTradingView ID (${tv}) copied — please grant invite-only access on TradingView.`);
+      loadUserRequests();
+      loadStudents();
+    };
+
+    window.deleteUserRequest = async function (id) {
+      if (!confirm("Delete this user request?")) return;
+      await deleteDoc(doc(db, "user_requests", id));
+      loadUserRequests();
+    };
+
+    // ---- 2. DEMO KEYS ----
     window.generateDemoKey = async function () {
       const name = document.getElementById("demoName").value.trim() || "Demo User";
       const phone = document.getElementById("demoPhone").value.trim() || "-";
@@ -285,7 +376,7 @@
       }
     }
 
-    // ---- 2. FRANCHISES ----
+    // ---- 3. FRANCHISES ----
     window.approveFranchise = async function (id, city) {
       const prefix = (city || "DP").replace(/[^a-zA-Z]/g, "").slice(0, 3).toUpperCase() || "DP";
       const code = prefix + Math.floor(100 + Math.random() * 900);
@@ -340,9 +431,14 @@
       }
     }
 
-    // ---- 3. STUDENTS ----
+    // ---- 4. REGISTERED USERS ----
+    window.approveDirectDemo = async function (id) {
+      await updateDoc(doc(db, "students", id), { demoApproved: true, demoRequest: false });
+      loadStudents();
+    };
+
     window.deleteStudent = async function (id) {
-      if (!confirm("Delete this student? They will lose terminal access immediately.")) return;
+      if (!confirm("Delete this user? They will lose terminal access immediately.")) return;
       await deleteDoc(doc(db, "students", id));
       loadStudents();
     };
@@ -355,25 +451,37 @@
 
       snap.forEach((d) => {
         const s = d.data();
+        const hasAcademy = Boolean(s.partnerCode && s.partnerCode !== "NITIN001");
+        const demoActive = hasAcademy || Boolean(s.demoApproved);
+        const demoLabel = demoActive ? "ACTIVE" : (s.demoRequest ? "REQUESTED" : "LOCKED");
+        const demoCls = demoActive ? "badge-ok" : (s.demoRequest ? "badge-wait" : "badge-exp");
+
         allStudents.push({
           Name: s.name,
           Phone: s.phone,
           City: s.city,
-          PartnerCode: s.partnerCode || "NITIN001",
-          Academy: s.academyName || "Defender Pro HQ"
+          TV_ID: s.tvId || "",
+          PartnerCode: s.partnerCode || "DIRECT",
+          VirtualBalance: s.demoBalance || 0,
+          DemoStatus: demoLabel
         });
+
         tbody.innerHTML += `<tr>
-          <td><b>${s.name}</b></td>
-          <td>${s.phone}</td>
-          <td>${s.city}</td>
-          <td>${s.partnerCode || "NITIN001"}</td>
-          <td>${s.academyName || "Defender Pro HQ"}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="deleteStudent('${d.id}')">Delete</button></td>
+          <td><b>${s.name || "-"}</b></td>
+          <td>${s.phone || "-"}<br/><span style="color:#94a3b8;font-size:11px;">${s.city || "-"}</span></td>
+          <td><code>${s.tvId || "-"}</code></td>
+          <td>${s.partnerCode || "DIRECT"}</td>
+          <td style="color:#4ade80;font-weight:700;">₹${Number(s.demoBalance || 0).toLocaleString("en-IN")}</td>
+          <td class="${demoCls}">${demoLabel}</td>
+          <td style="display:flex; gap:6px;">
+            ${!demoActive ? `<button class="btn btn-sm btn-green" onclick="approveDirectDemo('${d.id}')">Approve Demo</button>` : ""}
+            <button class="btn btn-sm btn-danger" onclick="deleteStudent('${d.id}')">Delete</button>
+          </td>
         </tr>`;
       });
 
       if (allStudents.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b;">No students registered yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">No users registered yet.</td></tr>`;
       }
     }
 
@@ -386,7 +494,7 @@
     }
     window.exportDemoExcel = () => downloadExcel(allDemoKeys, "DefenderPro_DemoKeys.xlsx");
     window.exportFranchiseExcel = () => downloadExcel(allFranchises, "DefenderPro_Franchises.xlsx");
-    window.exportStudentExcel = () => downloadExcel(allStudents, "DefenderPro_Students.xlsx");
+    window.exportStudentExcel = () => downloadExcel(allStudents, "DefenderPro_Users.xlsx");
 
     showAdmin();
   </script>
