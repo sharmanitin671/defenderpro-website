@@ -8,26 +8,42 @@
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: #0a0c10; color: #f1f5f9; }
-    .container { max-width: 1050px; margin: 0 auto; padding: 24px 16px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 16px; }
     .card { background: #131720; border: 1px solid #262e3f; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
     .login-box { max-width: 390px; margin: 80px auto; text-align: center; }
-    input {
-      width: 100%; padding: 11px 13px; border-radius: 8px; margin-bottom: 12px;
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
       border: 1px solid #2e374b; background: #0c0f15; color: #fff; font-size: 14px;
     }
+    .login-box input { margin-bottom: 12px; }
     button {
-      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600;
-      cursor: pointer; font-size: 14px;
+      padding: 9px 14px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 13px;
     }
     .btn-red { background: #e11d48; color: #fff; }
     .btn-green { background: #16a34a; color: #fff; }
+    .btn-cyan { background: #0284c7; color: #fff; }
     .btn-gray { background: #334155; color: #fff; }
     .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-    th, td { padding: 10px; border-bottom: 1px solid #262e3f; text-align: left; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; min-width: 760px; }
+    th, td { padding: 10px; border-bottom: 1px solid #262e3f; text-align: left; vertical-align: middle; }
     th { background: #1a202c; color: #94a3b8; }
     .table-wrap { overflow-x: auto; }
     .hidden { display: none !important; }
+    .bal-row { display: flex; gap: 6px; align-items: center; }
+    .bal-row input { width: 95px; padding: 6px 8px; font-size: 12px; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .b-pend { background: rgba(234,179,8,0.2); color: #facc15; }
+    .b-done { background: rgba(22,163,74,0.2); color: #4ade80; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: #131720; border: 1px solid #262e3f; border-radius: 14px;
+      width: 100%; max-width: 600px; padding: 20px; max-height: 90vh; overflow-y: auto;
+    }
   </style>
 </head>
 <body>
@@ -47,37 +63,97 @@
     <div class="topbar">
       <div>
         <h2 style="margin:0; color:#f43f5e;" id="academyTitle">My Academy</h2>
-        <span style="color:#94a3b8; font-size:13px;">Partner Code: <b id="myCodeBadge"></b> | Total Students: <b id="myCount">0</b></span>
+        <span style="color:#94a3b8; font-size:13px;">Partner Code: <b id="myCodeBadge"></b> | Total Users: <b id="myCount">0</b></span>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-green" onclick="exportMyStudentsExcel()">Download My Students (.xlsx)</button>
-        <button class="btn-gray" onclick="loadMyStudents()">Refresh</button>
+        <a href="defenderpro-browser.html" style="text-decoration:none;"><button class="btn-cyan" type="button">AI Charting ↗</button></a>
+        <button class="btn-green" onclick="exportMyUsersExcel()">Download My Users (.xlsx)</button>
+        <button class="btn-gray" onclick="loadMyUsers()">Refresh</button>
         <button class="btn-red" onclick="location.reload()">Logout</button>
       </div>
     </div>
 
+    <!-- 1. Submit New User Request to Master Admin -->
     <div class="card">
-      <h3 style="margin-top:0;">My Registered Students</h3>
+      <h3 style="margin-top:0;">Submit New User (Admin Approval & TV Access)</h3>
+      <p style="color:#94a3b8; font-size:12px; margin-top:-6px;">Approve hote hi User ko login key aur TradingView access mil jayega.</p>
+      <form onsubmit="submitUserRequest(event)">
+        <div class="form-grid">
+          <input type="text" id="reqName" placeholder="User Full Name" required />
+          <input type="tel" id="reqPhone" placeholder="Mobile Number" required />
+          <input type="text" id="reqCity" placeholder="City" required />
+          <input type="text" id="reqTv" placeholder="TradingView ID" required />
+          <input type="text" id="reqUtr" placeholder="Payment UTR / Ref" required />
+        </div>
+        <button type="submit" class="btn-green">Send Request to Admin</button>
+        <span id="reqMsg" style="color:#4ade80; font-size:13px; margin-left:10px;"></span>
+      </form>
+    </div>
+
+    <!-- 2. Mapped Users & Virtual Balance -->
+    <div class="card">
+      <h3 style="margin-top:0;">My Mapped Users & Virtual Balance</h3>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>#</th>
-              <th>Student Name</th>
-              <th>Mobile</th>
-              <th>City</th>
+              <th>User Name</th>
+              <th>Mobile / City</th>
+              <th>TV ID</th>
               <th>Date</th>
+              <th>Virtual Balance</th>
+              <th>Allocate / Reset</th>
             </tr>
           </thead>
-          <tbody id="myStudentsBody"></tbody>
+          <tbody id="myUsersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 3. Journal Review Queue -->
+    <div class="card">
+      <h3 style="margin-top:0;">Journal Review Queue ("Check My Journal")</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Last Remark</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="journalQueueBody"></tbody>
         </table>
       </div>
     </div>
   </div>
 
+  <!-- Remark Modal -->
+  <div class="modal-bg" id="remarkModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;" id="modalTitle">Review Journal</h3>
+        <button class="btn-red" onclick="closeModal()">Close</button>
+      </div>
+      <div id="modalNotes" style="font-size:13px; color:#cbd5e1; margin-bottom:12px;"></div>
+      <label style="font-size:12px; color:#94a3b8; display:block; margin-bottom:6px;">Quick Remark</label>
+      <select id="quickRemark" onchange="if(this.value) document.getElementById('remarkText').value=this.value;" style="margin-bottom:10px;">
+        <option value="">-- Select quick remark --</option>
+        <option value="Good Setup & Disciplined Exit">Good Setup & Disciplined Exit</option>
+        <option value="Strictly Follow SL Next Time">Strictly Follow SL Next Time</option>
+        <option value="Overtrading Alert — Limit Trades">Overtrading Alert — Limit Trades</option>
+      </select>
+      <textarea id="remarkText" rows="3" placeholder="Write feedback for user..." style="margin-bottom:12px;"></textarea>
+      <button class="btn-green" onclick="saveRemark()">Submit Feedback</button>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBHLtZSU9jEkrblbNHotqU-WL_jXLRHZws",
@@ -93,7 +169,9 @@
     const db = getFirestore(app);
 
     let loggedInCode = "";
-    let myStudents = [];
+    let myUsers = [];
+    let myReviews = [];
+    let activeReviewId = null;
 
     window.partnerLogin = async function () {
       const code = document.getElementById("partnerCodeInput").value.trim().toUpperCase();
@@ -125,7 +203,7 @@
       document.getElementById("myCodeBadge").innerText = loggedInCode;
       document.getElementById("loginBox").classList.add("hidden");
       document.getElementById("partnerDash").classList.remove("hidden");
-      loadMyStudents();
+      loadMyUsers();
     };
 
     function formatDate(d) {
@@ -133,14 +211,30 @@
       return d?.date || "-";
     }
 
-    window.loadMyStudents = async function () {
-      // Re-verify partner is still active (if deleted by Admin, log out immediately)
+    window.submitUserRequest = async function (e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("reqName").value.trim(),
+        phone: document.getElementById("reqPhone").value.trim(),
+        city: document.getElementById("reqCity").value.trim(),
+        tvId: document.getElementById("reqTv").value.trim(),
+        utr: document.getElementById("reqUtr").value.trim(),
+        partnerCode: loggedInCode,
+        status: "pending",
+        createdAt: serverTimestamp()
+      };
+      await addDoc(collection(db, "user_requests"), payload);
+      e.target.reset();
+      document.getElementById("reqMsg").innerText = "Request sent to Admin!";
+      setTimeout(() => document.getElementById("reqMsg").innerText = "", 4000);
+    };
+
+    window.loadMyUsers = async function () {
       const frSnap = await getDocs(collection(db, "franchises"));
       const stillActive = frSnap.docs.some(d => {
         const p = d.data();
         return (p.status || "").toLowerCase() === "approved" && (p.code || "").trim().toUpperCase() === loggedInCode;
       });
-
       if (!stillActive) {
         alert("Your partner access has been revoked by the Master Admin.");
         location.reload();
@@ -148,39 +242,103 @@
       }
 
       const snap = await getDocs(collection(db, "students"));
-      myStudents = snap.docs
-        .map(d => d.data())
+      myUsers = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
         .filter(s => (s.partnerCode || s.code || "").trim().toUpperCase() === loggedInCode);
 
-      document.getElementById("myCount").innerText = myStudents.length;
-      document.getElementById("myStudentsBody").innerHTML = myStudents.map((s, i) => `
+      document.getElementById("myCount").innerText = myUsers.length;
+      document.getElementById("myUsersBody").innerHTML = myUsers.map((s, i) => `
         <tr>
           <td>${i + 1}</td>
-          <td>${s.name || "-"}</td>
-          <td>${s.phone || s.mobile || "-"}</td>
-          <td>${s.city || "-"}</td>
+          <td><b>${s.name || "-"}</b></td>
+          <td>${s.phone || s.mobile || "-"}<br/><span style="color:#94a3b8;font-size:11px;">${s.city || "-"}</span></td>
+          <td>${s.tvId || "-"}</td>
           <td>${formatDate(s)}</td>
+          <td style="color:#4ade80;font-weight:700;">₹${Number(s.demoBalance || 0).toLocaleString("en-IN")}</td>
+          <td>
+            <div class="bal-row">
+              <input type="number" id="bal_${s.id}" value="50000" min="0" />
+              <button class="btn-green" onclick="addBalance('${s.id}', ${Number(s.demoBalance || 0)})">+ Add</button>
+              <button class="btn-red" onclick="resetBalance('${s.id}')">Reset</button>
+            </div>
+          </td>
         </tr>
-      `).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No students registered under your code yet.</td></tr>`;
+      `).join("") || `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">No users registered under your code yet.</td></tr>`;
+
+      loadJournalQueue();
     };
 
-    window.exportMyStudentsExcel = function () {
-      if (myStudents.length === 0) {
-        alert("No student data available to export.");
+    window.addBalance = async function (docId, currentBal) {
+      const add = Number(document.getElementById("bal_" + docId).value) || 0;
+      if (add <= 0) return;
+      await updateDoc(doc(db, "students", docId), { demoBalance: currentBal + add });
+      loadMyUsers();
+    };
+
+    window.resetBalance = async function (docId) {
+      if (!confirm("Reset this user's virtual balance to ₹0?")) return;
+      await updateDoc(doc(db, "students", docId), { demoBalance: 0 });
+      loadMyUsers();
+    };
+
+    async function loadJournalQueue() {
+      const rSnap = await getDocs(collection(db, "journal_reviews"));
+      myReviews = rSnap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(r => (r.partnerCode || "").trim().toUpperCase() === loggedInCode);
+
+      document.getElementById("journalQueueBody").innerHTML = myReviews.map(r => `
+        <tr>
+          <td><b>${r.userName || "-"}</b></td>
+          <td>${formatDate(r)}</td>
+          <td><span class="badge ${r.status === 'reviewed' ? 'b-done' : 'b-pend'}">${(r.status || 'pending').toUpperCase()}</span></td>
+          <td style="color:#94a3b8;">${r.remark || "-"}</td>
+          <td><button class="btn-cyan" onclick="openRemark('${r.id}')">${r.status === 'reviewed' ? 'Edit Remark' : 'Check Journal'}</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No journal review requests yet.</td></tr>`;
+    }
+
+    window.openRemark = function (id) {
+      activeReviewId = id;
+      const r = myReviews.find(x => x.id === id);
+      document.getElementById("modalTitle").innerText = "Review — " + (r.userName || "User");
+      document.getElementById("modalNotes").innerText = r.summary || "User requested journal review.";
+      document.getElementById("remarkText").value = r.remark || "";
+      document.getElementById("quickRemark").value = "";
+      document.getElementById("remarkModal").style.display = "flex";
+    };
+
+    window.saveRemark = async function () {
+      if (!activeReviewId) return;
+      const remark = document.getElementById("remarkText").value.trim() || "Reviewed";
+      await updateDoc(doc(db, "journal_reviews", activeReviewId), { remark, status: "reviewed" });
+      closeModal();
+      loadJournalQueue();
+    };
+
+    window.closeModal = function () {
+      document.getElementById("remarkModal").style.display = "none";
+    };
+
+    window.exportMyUsersExcel = function () {
+      if (myUsers.length === 0) {
+        alert("No user data available to export.");
         return;
       }
-      const rows = myStudents.map((s, i) => ({
+      const rows = myUsers.map((s, i) => ({
         "Sr No": i + 1,
-        "Student Name": s.name || "",
+        "User Name": s.name || "",
         "Mobile": s.phone || s.mobile || "",
         "City": s.city || "",
+        "TradingView ID": s.tvId || "",
+        "Virtual Balance": s.demoBalance || 0,
         "Partner Code": loggedInCode,
         "Date": formatDate(s)
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "My Students");
-      XLSX.writeFile(wb, `DefenderPro_${loggedInCode}_Students_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, "My Users");
+      XLSX.writeFile(wb, `DefenderPro_${loggedInCode}_Users_${new Date().toISOString().slice(0, 10)}.xlsx`);
     };
   </script>
 </body>
