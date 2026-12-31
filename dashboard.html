@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defender Pro — User Dashboard</title>
+  <style>
+    :root {
+      --bg: #081219;
+      --sidebar: #0b1821;
+      --card: #10202b;
+      --border: #1d3342;
+      --text: #e6f0f5;
+      --muted: #7f99aa;
+      --green: #18c98a;
+      --red: #f05a5a;
+      --yellow: #f0b429;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 230px; background: var(--sidebar); border-right: 1px solid var(--border);
+      padding: 20px 14px; display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 4px; }
+    .brand span { color: var(--green); }
+    .sub-brand { font-size: 11px; color: var(--muted); margin-bottom: 24px; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 8px; color: var(--muted); font-size: 14px;
+      cursor: pointer; margin-bottom: 6px; border: 1px solid transparent; text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.03); color: var(--text); }
+    .nav-item.active { background: #142a38; color: var(--green); border-color: #1f4459; font-weight: 600; }
+    .nav-item.highlight { background: rgba(34,211,238,0.12); color: var(--cyan); border-color: rgba(34,211,238,0.35); font-weight: 600; }
+
+    .user-box {
+      margin-top: auto; background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.5;
+    }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
+    .topbar {
+      height: 54px; background: var(--sidebar); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+    }
+    .content { padding: 22px; max-width: 1200px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
+
+    .section-title { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; font-weight: 600; }
+
+    /* Market Overview Grid */
+    .market-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .m-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .m-sym { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .m-price { font-size: 20px; font-weight: 700; margin: 4px 0; }
+    .m-chg { font-size: 12px; font-weight: 600; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .neu { color: var(--yellow); }
+
+    /* Split 2 Column */
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    .panel-head h3 { font-size: 16px; }
+
+    /* Tabs */
+    .pill-tabs { display: flex; gap: 6px; }
+    .pill {
+      font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.active { border-color: var(--green); color: var(--green); font-weight: 600; }
+
+    /* News */
+    .news-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.45; }
+    .news-item:last-child { border-bottom: none; }
+    .news-time { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Demo Trading & Lock Box */
+    .lock-box {
+      background: rgba(240, 180, 41, 0.08); border: 1px dashed rgba(240, 180, 41, 0.45);
+      border-radius: 8px; padding: 20px; text-align: center; line-height: 1.6;
+    }
+    .lock-box h4 { color: var(--yellow); margin-bottom: 6px; font-size: 15px; }
+    .lock-box p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+    .btn {
+      background: var(--green); color: #05130e; border: none; padding: 9px 14px;
+      border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-sell { background: var(--red); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .wallet-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--bg); border: 1px solid var(--border); padding: 10px 14px;
+      border-radius: 8px; margin-bottom: 14px;
+    }
+    .trade-form { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    select, input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 6px; font-size: 13px; width: 100%;
+    }
+    .trade-actions { display: flex; gap: 10px; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    .badge { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .b-buy { background: rgba(24,201,138,0.16); color: var(--green); }
+    .b-sell { background: rgba(240,90,90,0.16); color: var(--red); }
+    .remark-box { font-size: 11px; color: var(--cyan); margin-top: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">DEFENDER <span>PRO</span></div>
+    <div class="sub-brand">Institutional Data Terminal</div>
+
+    <div class="nav-item active" onclick="scrollToSection('overview')">Dashboard</div>
+    <a class="nav-item highlight" href="defenderpro-browser.html">AI Charting ↗</a>
+    <div class="nav-item" onclick="scrollToSection('demoSection')">Demo Trading</div>
+    <div class="nav-item" onclick="scrollToSection('journalSection')">My Journal</div>
+    <div class="nav-item" onclick="scrollToSection('newsSection')">Market News</div>
+
+    <div class="user-box" id="userInfoBox"></div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <div style="font-size:14px; font-weight:600;">User Dashboard</div>
+      <div style="font-size:11px; color:var(--muted);">Educational & Quantitative Analysis Portal</div>
+    </div>
+
+    <div class="content">
+      <!-- 1. Market Overview -->
+      <section id="overview">
+        <div class="section-title">Market Overview (Live Preview)</div>
+        <div class="market-grid">
+          <div class="m-card"><div class="m-sym">NIFTY 50</div><div class="m-price">25,309.90</div><div class="m-chg up">+0.92% • Bullish</div></div>
+          <div class="m-card"><div class="m-sym">BANKNIFTY</div><div class="m-price">62,959.55</div><div class="m-chg up">+0.49% • Neutral</div></div>
+          <div class="m-card"><div class="m-sym">SENSEX</div><div class="m-price">82,249.19</div><div class="m-chg up">+0.86% • Bullish</div></div>
+          <div class="m-card"><div class="m-sym">BTCUSD</div><div class="m-price">94,120.00</div><div class="m-chg down">-0.34% • Caution</div></div>
+          <div class="m-card"><div class="m-sym">ETHUSD</div><div class="m-price">3,412.50</div><div class="m-chg up">+0.78% • Bullish</div></div>
+          <div class="m-card"><div class="m-sym">XAUUSD</div><div class="m-price">2,642.50</div><div class="m-chg up">+0.41% • Range</div></div>
+        </div>
+      </section>
+
+      <!-- 2. Demo Trading + Market News -->
+      <div class="grid-2">
+        <section class="panel" id="demoSection">
+          <div class="panel-head">
+            <h3>Demo Trading (Paper Mode)</h3>
+            <span id="demoStatusBadge" class="badge"></span>
+          </div>
+          <div id="demoContainer"></div>
+        </section>
+
+        <section class="panel" id="newsSection">
+          <div class="panel-head">
+            <h3>Market News</h3>
+            <div class="pill-tabs">
+              <span class="pill active" onclick="renderNews('india', this)">Indian</span>
+              <span class="pill" onclick="renderNews('crypto', this)">Crypto</span>
+              <span class="pill" onclick="renderNews('forex', this)">Forex</span>
+            </div>
+          </div>
+          <div id="newsList"></div>
+        </section>
+      </div>
+
+      <!-- 3. Auto Trade Journal -->
+      <section class="panel" id="journalSection">
+        <div class="panel-head">
+          <div>
+            <h3>My Trade Journal</h3>
+            <div style="font-size:12px;color:var(--muted);">Auto-recorded entries, bookings & Academy Owner remarks</div>
+          </div>
+          <button class="btn btn-outline" id="reviewReqBtn" onclick="requestJournalReview()">Check My Journal</button>
+        </div>
+        <div id="journalMsg" style="font-size:12px;color:var(--green);margin-bottom:8px;display:none;"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / Time</th>
+                <th>Symbol</th>
+                <th>Side</th>
+                <th>Qty</th>
+                <th>Entry</th>
+                <th>Booking / Exit</th>
+                <th>P&L</th>
+                <th>Owner Remark</th>
+              </tr>
+            </thead>
+            <tbody id="journalRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Test flags: backend connect hone par /api/me se aayega
+    const currentUser = {
+      name: "Rahul Verma",
+      tv_id: "rahul_trader",
+      academy_id: "ACAD_101", // null karke locked screen test kar sakte ho
+      academy_name: "XYZ Trading Academy",
+      demo_approved_by_admin: false,
+      demo_balance: 100000,
+      request_sent: false
+    };
+
+    const ltpMap = {
+      "NIFTY 25200 CE": 142.5,
+      "BANKNIFTY 63000 PE": 295.0,
+      "BTCUSD": 94120.0,
+      "XAUUSD": 2642.5
+    };
+
+    let journalData = [
+      { time: "31 Dec, 09:50", symbol: "NIFTY 25200 CE", side: "BUY", qty: 75, entry: 132.0, exit: 156.0, pnl: "+₹1,800", remark: "Good entry near OI support" },
+      { time: "31 Dec, 11:20", symbol: "BANKNIFTY 63000 PE", side: "BUY", qty: 30, entry: 310.0, exit: 285.0, pnl: "-₹750", remark: "Strict SL followed ✓" }
+    ];
+
+    const newsData = {
+      india: [
+        { title: "Nifty holds above 25,200 as heavyweight banks attract strong intraday buying", time: "15 mins ago • NSE Update" },
+        { title: "RBI liquidity stance keeps volatility (India VIX) in a controlled band", time: "1 hour ago • Macro" },
+        { title: "Auto and Metal indices outperform broader market breadth today", time: "2 hours ago • Sector" }
+      ],
+      crypto: [
+        { title: "BTCUSDT faces ask liquidity near 94,500–94,950 on major perp exchanges", time: "10 mins ago • Delta Feed" },
+        { title: "ETH funding rates stabilize after overnight spot inflow spike", time: "45 mins ago • Perps" }
+      ],
+      forex: [
+        { title: "Gold (XAUUSD) trades in a tight band ahead of upcoming US macro data", time: "20 mins ago • London Session" },
+        { title: "Dollar index (DXY) pauses near intraday resistance level", time: "1 hour ago • FX" }
+      ]
+    };
+
+    function isDemoActive() {
+      return Boolean(currentUser.academy_id) || Boolean(currentUser.demo_approved_by_admin);
+    }
+
+    function renderUserBox() {
+      document.getElementById('userInfoBox').innerHTML = `
+        <strong>${currentUser.name}</strong><br/>
+        <span style="color:var(--muted);">TV ID: ${currentUser.tv_id}</span><br/>
+        <span style="color:var(--cyan);">${currentUser.academy_id ? currentUser.academy_name : 'Direct User (No Academy)'}</span>
+      `;
+    }
+
+    function renderDemoSection() {
+      const container = document.getElementById('demoContainer');
+      const badge = document.getElementById('demoStatusBadge');
+      const reviewBtn = document.getElementById('reviewReqBtn');
+
+      if (!isDemoActive()) {
+        badge.textContent = "LOCKED";
+        badge.className = "badge b-sell";
+        reviewBtn.disabled = true;
+        reviewBtn.title = "Available when mapped to an Academy or approved by Admin";
+
+        container.innerHTML = `
+          <div class="lock-box">
+            <h4>Demo Trading is Paused</h4>
+            <p>Aap kisi Academy se mapped nahi hain. Demo Trading aur Paper Wallet shuru karne ke liye Admin approval ki zaroorat hai.</p>
+            <button class="btn" ${currentUser.request_sent ? 'disabled' : ''} onclick="requestDemoAccess()">
+              ${currentUser.request_sent ? 'Request Sent (Waiting for Admin)' : 'Request Demo Trading Access'}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      badge.textContent = "ACTIVE";
+      badge.className = "badge b-buy";
+      reviewBtn.disabled = false;
+
+      container.innerHTML = `
+        <div class="wallet-bar">
+          <div>
+            <div style="font-size:11px;color:var(--muted);">VIRTUAL BALANCE (ALLOTTED)</div>
+            <div style="font-size:20px;font-weight:700;color:var(--green);">₹${currentUser.demo_balance.toLocaleString('en-IN')}</div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);text-align:right;">
+            Controlled by:<br/><strong style="color:var(--text);">${currentUser.academy_id ? currentUser.academy_name : 'Admin'}</strong>
+          </div>
+        </div>
+        <div class="trade-form">
+          <select id="tSymbol">
+            <option value="NIFTY 25200 CE">NIFTY 25200 CE (142.5)</option>
+            <option value="BANKNIFTY 63000 PE">BANKNIFTY 63000 PE (295.0)</option>
+            <option value="BTCUSD">BTCUSD (94,120)</option>
+            <option value="XAUUSD">XAUUSD (2,642.5)</option>
+          </select>
+          <input type="number" id="tQty" value="75" min="1" placeholder="Qty / Lots" />
+          <input type="text" id="tNote" placeholder="Entry reason (optional)" />
+        </div>
+        <div class="trade-actions">
+          <button class="btn" style="flex:1;" onclick="placeDemoTrade('BUY')">Virtual BUY</button>
+          <button class="btn btn-sell" style="flex:1;" onclick="placeDemoTrade('SELL')">Virtual SELL</button>
+        </div>
+      `;
+    }
+
+    function requestDemoAccess() {
+      currentUser.request_sent = true;
+      renderDemoSection();
+      alert("Request sent to Admin Panel. Jaise hi Admin approve karega, Demo Trading unlock ho jayegi.");
+    }
+
+    function placeDemoTrade(side) {
+      const sym = document.getElementById('tSymbol').value;
+      const qty = Number(document.getElementById('tQty').value) || 1;
+      const price = ltpMap[sym] || 100;
+      const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+      journalData.unshift({
+        time: `Today, ${now}`,
+        symbol: sym,
+        side: side,
+        qty: qty,
+        entry: price,
+        exit: "OPEN",
+        pnl: "₹0 (Running)",
+        remark: "Pending review"
+      });
+      renderJournal();
+    }
+
+    function renderJournal() {
+      document.getElementById('journalRows').innerHTML = journalData.map(j => `
+        <tr>
+          <td>${j.time}</td>
+          <td><strong>${j.symbol}</strong></td>
+          <td><span class="badge ${j.side==='BUY'?'b-buy':'b-sell'}">${j.side}</span></td>
+          <td>${j.qty}</td>
+          <td>${j.entry}</td>
+          <td>${j.exit}</td>
+          <td class="${String(j.pnl).includes('-') ? 'down' : 'up'}"><strong>${j.pnl}</strong></td>
+          <td><div class="remark-box">${j.remark}</div></td>
+        </tr>
+      `).join('');
+    }
+
+    function requestJournalReview() {
+      const msg = document.getElementById('journalMsg');
+      msg.style.display = 'block';
+      msg.textContent = currentUser.academy_id
+        ? `Journal review request sent to ${currentUser.academy_name}!`
+        : `Journal review request submitted.`;
+    }
+
+    function renderNews(cat, el) {
+      if (el) {
+        document.querySelectorAll('#newsSection .pill').forEach(p => p.classList.remove('active'));
+        el.classList.add('active');
+      }
+      document.getElementById('newsList').innerHTML = newsData[cat].map(n => `
+        <div class="news-item">
+          <div>${n.title}</div>
+          <div class="news-time">${n.time}</div>
+        </div>
+      `).join('');
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    renderUserBox();
+    renderDemoSection();
+    renderJournal();
+    renderNews('india');
+  </script>
+</body>
+</html>
