@@ -90,13 +90,6 @@
     }
     .int-pill.active { border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
 
-    /* Mini Tables inside Option / Crypto */
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-    th:first-child, td:first-child { text-align: left; }
-    th { color: var(--muted); font-weight: 600; }
-    tr:last-child td { border-bottom: none; }
-
     .gamma-alert {
       background: rgba(240, 180, 41, 0.1); border: 1px solid rgba(240, 180, 41, 0.4);
       border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--yellow); line-height: 1.4;
@@ -138,14 +131,18 @@
         <span class="drawer-title" id="vTitle">AI Index Verdict</span>
         <button class="close-btn" onclick="closeDrawer()">✕</button>
       </div>
-      <div id="drawerBody" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div id="drawerBody" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="note">Connecting to live backend...</div>
+      </div>
     </aside>
   </main>
 
   <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
+    const API_BASE = "https://defenderpro-backend.onrender.com";
     let currentTab = 'index';
     let currentInterval = '5m';
+    let refreshTimer = null;
 
     const symbolMap = {
       index: 'NSE:NIFTY',
@@ -154,26 +151,7 @@
       forex: 'OANDA:XAUUSD'
     };
 
-    const intervalData = {
-      '3m': [
-        { strike: '25,150', ceChg: '-0.8L', peChg: '+3.1L', vol: 'High PE' },
-        { strike: '25,200', ceChg: '-1.4L', peChg: '+4.8L', vol: 'Spike PE' },
-        { strike: '25,250', ceChg: '+0.6L', peChg: '+1.2L', vol: 'Balanced' },
-        { strike: '25,300', ceChg: '+2.9L', peChg: '-0.5L', vol: 'High CE' }
-      ],
-      '5m': [
-        { strike: '25,150', ceChg: '-2.1L', peChg: '+6.4L', vol: 'Strong PE' },
-        { strike: '25,200', ceChg: '-3.8L', peChg: '+9.2L', vol: 'Blast PE' },
-        { strike: '25,250', ceChg: '+1.1L', peChg: '+2.7L', vol: 'Mixed' },
-        { strike: '25,300', ceChg: '+5.5L', peChg: '-1.2L', vol: 'Wall CE' }
-      ],
-      '15m': [
-        { strike: '25,150', ceChg: '-4.2L', peChg: '+14.8L', vol: 'Solid PE' },
-        { strike: '25,200', ceChg: '-7.6L', peChg: '+21.5L', vol: 'Heavy PE' },
-        { strike: '25,250', ceChg: '+2.4L', peChg: '+5.1L', vol: 'Neutral' },
-        { strike: '25,300', ceChg: '+11.3L', peChg: '-3.0L', vol: 'Heavy CE' }
-      ]
-    };
+    const fmt = (n, d = 2) => (n !== undefined && n !== null && !isNaN(n)) ? Number(n).toLocaleString("en-IN", { maximumFractionDigits: d }) : "--";
 
     function loadTVChart(symbol) {
       document.getElementById('tv_chart_container').innerHTML = '';
@@ -197,152 +175,140 @@
       renderDrawer('option');
     }
 
-    function renderDrawer(key) {
+    async function renderDrawer(key) {
       const body = document.getElementById('drawerBody');
       const title = document.getElementById('vTitle');
 
       if (key === 'index') {
-        title.textContent = 'AI Index (Order Flow + OI)';
-        body.innerHTML = `
-          <div class="v-card">
-            <div class="v-label">Momentum Verdict (Order Flow)</div>
-            <div class="momentum-box">
-              <div class="mom-val up">BULLISH (UP)</div>
-              <span class="badge b-up">84 / 100</span>
-            </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-              Net buying pressure in heavyweights + positive VWAP hold.
-            </div>
-          </div>
+        title.textContent = 'AI Index (Live Overview)';
+        try {
+          const res = await fetch(`${API_BASE}/api/market-overview`);
+          const data = await res.json();
+          const n = data.nifty || { price: 0, change: 0, bias: 'Neutral' };
+          const b = data.banknifty || { price: 0, change: 0, bias: 'Neutral' };
+          const s = data.sensex || { price: 0, change: 0, bias: 'Neutral' };
+          const isUp = (n.bias || '').toLowerCase().includes('bull');
+          const isDown = (n.bias || '').toLowerCase().includes('bear');
+          const cls = isUp ? 'up' : isDown ? 'down' : 'neu';
+          const bcls = isUp ? 'b-up' : isDown ? 'b-down' : 'b-neu';
 
-          <div class="v-card">
-            <div class="v-label">Order Flow Proxy</div>
-            <div class="row"><span style="color:var(--muted)">Heavyweights Flow</span><strong class="up">4 / 5 Buying</strong></div>
-            <div class="row"><span style="color:var(--muted)">Buy vs Sell Vol Ratio</span><strong>1.62 : 1</strong></div>
-            <div class="row"><span style="color:var(--muted)">VWAP Position</span><strong class="up">+38 pts Above</strong></div>
-            <div class="row"><span style="color:var(--muted)">Delta Impulse</span><strong class="up">+4.2L (Rising)</strong></div>
-          </div>
+          body.innerHTML = `
+            <div class="v-card">
+              <div class="v-label">NIFTY 50 Verdict</div>
+              <div class="momentum-box">
+                <div class="mom-val ${cls}">${n.bias.toUpperCase()}</div>
+                <span class="badge ${bcls}">${n.change >= 0 ? '+' : ''}${Number(n.change).toFixed(2)}%</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+                Live LTP: <strong style="color:var(--text)">${fmt(n.price)}</strong>
+              </div>
+            </div>
 
-          <div class="v-card">
-            <div class="v-label">Dynamic OI Support & Resistance</div>
-            <div class="row"><span style="color:var(--muted)">Major Call OI Wall (Res)</span><strong class="down">25,350</strong></div>
-            <div class="row"><span style="color:var(--muted)">Immediate Hurdle</span><strong>25,280</strong></div>
-            <div class="row"><span style="color:var(--muted)">Major Put OI Wall (Sup)</span><strong class="up">25,150</strong></div>
-            <div class="row"><span style="color:var(--muted)">Total PCR</span><strong class="up">1.18 (Rising)</strong></div>
-          </div>
-          <div class="note">Preview logic active. Live data will stream from <strong>Direct Data Feed</strong>.</div>
-        `;
+            <div class="v-card">
+              <div class="v-label">Index Snapshot</div>
+              <div class="row"><span style="color:var(--muted)">NIFTY 50</span><strong>${fmt(n.price)} (${n.change >= 0 ? '+' : ''}${n.change}%)</strong></div>
+              <div class="row"><span style="color:var(--muted)">BANK NIFTY</span><strong>${fmt(b.price)} (${b.change >= 0 ? '+' : ''}${b.change}%)</strong></div>
+              <div class="row"><span style="color:var(--muted)">SENSEX</span><strong>${fmt(s.price)} (${s.change >= 0 ? '+' : ''}${s.change}%)</strong></div>
+            </div>
+            <div class="note">Connected to <strong>Direct Data Feed</strong> • Updated ${new Date().toLocaleTimeString()}</div>
+          `;
+        } catch (err) {
+          body.innerHTML = `<div class="note" style="color:var(--red);">Backend error: ${err.message}</div>`;
+        }
       }
 
       if (key === 'option') {
-        title.textContent = 'AI Option (Multi-OI + Gamma + ECM)';
-        const rows = intervalData[currentInterval].map(r => `
-          <tr>
-            <td><strong>${r.strike}</strong></td>
-            <td class="${r.ceChg.startsWith('-') ? 'up' : 'down'}">${r.ceChg}</td>
-            <td class="${r.peChg.startsWith('+') ? 'up' : 'down'}">${r.peChg}</td>
-            <td style="color:var(--muted)">${r.vol}</td>
-          </tr>
-        `).join('');
+        title.textContent = 'AI Option (Live PCR + OI)';
+        try {
+          const res = await fetch(`${API_BASE}/api/option-verdict?interval=${currentInterval}`);
+          const d = await res.json();
+          const isPut = (d.dominance || '').includes('PUT');
+          const isCall = (d.dominance || '').includes('CALL');
+          const cls = isPut ? 'up' : isCall ? 'down' : 'neu';
+          const bcls = isPut ? 'b-up' : isCall ? 'b-down' : 'b-neu';
 
-        body.innerHTML = `
-          <div class="v-card">
-            <div class="v-label">Call / Put Writer Dominance</div>
-            <div class="momentum-box">
-              <div class="mom-val up">PUT WRITERS WIN</div>
-              <span class="badge b-up">CE FAVOUR</span>
+          body.innerHTML = `
+            <div class="v-card">
+              <div class="v-label">Call / Put Writer Dominance</div>
+              <div class="interval-bar">
+                ${['3m','5m','15m'].map(iv => `<span class="int-pill ${currentInterval===iv?'active':''}" onclick="setOptInterval('${iv}')">${iv}</span>`).join('')}
+              </div>
+              <div class="momentum-box">
+                <div class="mom-val ${cls}">${d.dominance || 'NEUTRAL'}</div>
+                <span class="badge ${bcls}">PCR ${d.pcr ?? '--'}</span>
+              </div>
             </div>
-            <div style="margin-top:8px;">
-              <div class="row"><span style="color:var(--muted)">Net Call Writers Chg</span><strong class="up">-8.4L (Unwinding)</strong></div>
-              <div class="row"><span style="color:var(--muted)">Net Put Writers Chg</span><strong class="up">+19.7L (Building)</strong></div>
-              <div class="row"><span style="color:var(--muted)">Total PCR</span><strong>1.24</strong></div>
-              <div class="row"><span style="color:var(--muted)">Intraday PCR Shift</span><strong class="up">+0.14 (Bullish)</strong></div>
+
+            <div class="v-card">
+              <div class="v-label">Live Open Interest Summary</div>
+              <div class="row"><span style="color:var(--muted)">Total CE OI</span><strong>${fmt(d.totalCeOI, 0)}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Total PE OI</span><strong>${fmt(d.totalPeOI, 0)}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Strikes Loaded</span><strong>${d.strikesCount ?? '--'}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Feed Source</span><strong>${d.source || '--'}</strong></div>
             </div>
-          </div>
-
-          <div class="gamma-alert">
-            <strong>⚡ GAMMA BLAST WATCH:</strong><br/>
-            25,200 CE short covering fast. Break above <strong>25,260</strong> can trigger rapid gamma spike towards <strong>25,320</strong>.
-          </div>
-
-          <div class="v-card">
-            <div class="v-label">ECM (Expected Move) & Premium Context</div>
-            <div class="row"><span style="color:var(--muted)">ATM Straddle (ECM)</span><strong>±132 pts</strong></div>
-            <div class="row"><span style="color:var(--muted)">Used Today</span><strong>68 pts (51% left)</strong></div>
-            <div class="row"><span style="color:var(--muted)">Multi OI vs Volume</span><strong class="up">Aligned (PE Heavy)</strong></div>
-          </div>
-
-          <div class="v-card">
-            <div class="v-label">Multi-Strike & Interval OI Change</div>
-            <div class="interval-bar">
-              ${['3m','5m','15m'].map(iv => `<span class="int-pill ${currentInterval===iv?'active':''}" onclick="setOptInterval('${iv}')">${iv}</span>`).join('')}
-            </div>
-            <table>
-              <thead>
-                <tr><th>Strike</th><th>CE OI Δ</th><th>PE OI Δ</th><th>Vol Flow</th></tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
-          </div>
-          <div class="note">Preview logic active. Live option chain & interval snapshots connect via <code>server.js</code>.</div>
-        `;
+            <div class="note">Updated ${new Date().toLocaleTimeString()} via <code>/api/option-verdict</code></div>
+          `;
+        } catch (err) {
+          body.innerHTML = `<div class="note" style="color:var(--red);">Option verdict error: ${err.message}</div>`;
+        }
       }
 
       if (key === 'crypto') {
-        title.textContent = 'AI Crypto (Delta Exchange Flow)';
-        body.innerHTML = `
-          <div class="v-card">
-            <div class="v-label">Delta Exchange Order Flow</div>
-            <div class="momentum-box">
-              <div class="mom-val down">SELL PRESSURE</div>
-              <span class="badge b-down">68 / 100</span>
-            </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-              Live Ask liquidity stacking above 94,500 on Delta orderbook.
-            </div>
-          </div>
+        title.textContent = 'AI Crypto (Delta Exchange Live)';
+        try {
+          const res = await fetch(`${API_BASE}/api/crypto?symbol=BTCUSD`);
+          const d = await res.json();
+          const isBuy = d.bias === 'BUY PRESSURE';
+          const isSell = d.bias === 'SELL PRESSURE';
+          const cls = isBuy ? 'up' : isSell ? 'down' : 'neu';
+          const bcls = isBuy ? 'b-up' : isSell ? 'b-down' : 'b-neu';
 
-          <div class="v-card">
-            <div class="v-label">Orderbook & Perps Metrics</div>
-            <div class="row"><span style="color:var(--muted)">Bid / Ask Imbalance</span><strong class="down">38% / 62%</strong></div>
-            <div class="row"><span style="color:var(--muted)">Cumulative Vol Delta</span><strong class="down">-142 BTC</strong></div>
-            <div class="row"><span style="color:var(--muted)">Funding Rate</span><strong>+0.0085% (Cooling)</strong></div>
-            <div class="row"><span style="color:var(--muted)">Open Interest (24h)</span><strong class="up">+3.4%</strong></div>
-          </div>
+          body.innerHTML = `
+            <div class="v-card">
+              <div class="v-label">Delta Exchange Order Flow</div>
+              <div class="momentum-box">
+                <div class="mom-val ${cls}">${d.bias || 'NEUTRAL'}</div>
+                <span class="badge ${bcls}">$${fmt(d.price)}</span>
+              </div>
+            </div>
 
-          <div class="v-card">
-            <div class="v-label">Key Liquidation / Levels</div>
-            <div class="row"><span style="color:var(--muted)">Ask Wall (Resistance)</span><strong class="down">94,950</strong></div>
-            <div class="row"><span style="color:var(--muted)">Intraday Hurdle</span><strong>94,500</strong></div>
-            <div class="row"><span style="color:var(--muted)">Bid Support Zone</span><strong class="up">93,200</strong></div>
-          </div>
-          <div class="note">Ready to hook directly to <strong>Delta Exchange public WebSocket</strong> for 24×7 live order flow.</div>
-        `;
+            <div class="v-card">
+              <div class="v-label">Orderbook & Perps Metrics</div>
+              <div class="row"><span style="color:var(--muted)">Bid / Ask Imbalance</span><strong><span class="up">${d.bidPct ?? 0}%</span> / <span class="down">${d.askPct ?? 0}%</span></strong></div>
+              <div class="row"><span style="color:var(--muted)">Top Bid</span><strong class="up">${d.topBid ?? '--'}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Top Ask</span><strong class="down">${d.topAsk ?? '--'}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Open Interest</span><strong>${fmt(d.openInterest, 0)}</strong></div>
+              <div class="row"><span style="color:var(--muted)">Funding Rate</span><strong>${d.fundingRate !== undefined ? Number(d.fundingRate).toFixed(6) : '--'}</strong></div>
+            </div>
+            <div class="note">Live from <strong>Delta Exchange</strong> • Updated ${new Date().toLocaleTimeString()}</div>
+          `;
+        } catch (err) {
+          body.innerHTML = `<div class="note" style="color:var(--red);">Crypto feed error: ${err.message}</div>`;
+        }
       }
 
       if (key === 'forex') {
-        title.textContent = 'AI Forex (XAUUSD Order Flow)';
-        body.innerHTML = `
-          <div class="v-card">
-            <div class="v-label">XAUUSD Flow Momentum</div>
-            <div class="momentum-box">
-              <div class="mom-val neu">RANGE / WAIT</div>
-              <span class="badge b-neu">54 / 100</span>
+        title.textContent = 'AI Forex (XAUUSD Overview)';
+        try {
+          const res = await fetch(`${API_BASE}/api/market-overview`);
+          const data = await res.json();
+          const x = data.xauusd || { price: 0, change: 0, bias: 'Range', source: 'preview' };
+          body.innerHTML = `
+            <div class="v-card">
+              <div class="v-label">XAUUSD Flow Momentum</div>
+              <div class="momentum-box">
+                <div class="mom-val neu">${(x.bias || 'RANGE').toUpperCase()}</div>
+                <span class="badge b-neu">${x.change >= 0 ? '+' : ''}${Number(x.change).toFixed(2)}%</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+                Reference Price: <strong style="color:var(--text)">${fmt(x.price)}</strong>
+              </div>
             </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-              London/NY overlap pending; volume delta mixed between 2,630–2,646.
-            </div>
-          </div>
-
-          <div class="v-card">
-            <div class="v-label">Session Order Flow Metrics</div>
-            <div class="row"><span style="color:var(--muted)">Buy vs Sell Delta</span><strong>52% / 48%</strong></div>
-            <div class="row"><span style="color:var(--muted)">Tick Volume Force</span><strong class="neu">Average</strong></div>
-            <div class="row"><span style="color:var(--muted)">Session High Hurdle</span><strong class="down">2,652.0</strong></div>
-            <div class="row"><span style="color:var(--muted)">Demand / Support</span><strong class="up">2,628.0</strong></div>
-          </div>
-          <div class="note"><strong>Note:</strong> Spot XAUUSD ka real-time order flow free API mein nahi milta; iske liye MT5 bridge ya paid futures/tick feed connect hoga.</div>
-        `;
+            <div class="note"><strong>Note:</strong> Spot XAUUSD ka real-time order flow free API mein nahi milta; iske liye MT5 bridge ya paid futures/tick feed connect hoga.</div>
+          `;
+        } catch (err) {
+          body.innerHTML = `<div class="note" style="color:var(--red);">Forex feed error: ${err.message}</div>`;
+        }
       }
     }
 
@@ -353,6 +319,9 @@
       document.getElementById('verdictDrawer').classList.remove('closed');
       renderDrawer(key);
       loadTVChart(symbolMap[key]);
+
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => renderDrawer(currentTab), 10000);
     }
 
     function closeDrawer() {
