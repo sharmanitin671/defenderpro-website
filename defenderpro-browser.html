@@ -174,7 +174,11 @@
         { label: "BANKNIFTY ATM CE (Live)", key: "NSE_INDEX|Nifty Bank", mode: "CE" },
         { label: "BANKNIFTY ATM PE (Live)", key: "NSE_INDEX|Nifty Bank", mode: "PE" },
         { label: "SENSEX ATM CE (Live)", key: "BSE_INDEX|SENSEX", mode: "CE" },
-        { label: "SENSEX ATM PE (Live)", key: "BSE_INDEX|SENSEX", mode: "PE" }
+        { label: "SENSEX ATM PE (Live)", key: "BSE_INDEX|SENSEX", mode: "PE" },
+        { label: "CRUDEOIL ATM CE (Live)", key: "MCX_FO|CRUDEOIL", mode: "CE" },
+        { label: "CRUDEOIL ATM PE (Live)", key: "MCX_FO|CRUDEOIL", mode: "PE" },
+        { label: "MCX GOLD ATM CE (Live)", key: "MCX_FO|GOLD", mode: "CE" },
+        { label: "MCX GOLD ATM PE (Live)", key: "MCX_FO|GOLD", mode: "PE" }
       ],
       gamma: [
         { label: "NIFTY 50 (Gamma Scan)", key: "NSE_INDEX|Nifty 50" },
@@ -209,7 +213,8 @@
       return ema;
     }
 
-    function computeHistoricalSignals(candles) {
+    // Build FIXED historical markers (Option Buying mode = ONLY BUY & EXIT, never SELL)
+    function computeHistoricalSignals(candles, isOptionBuyOnly = false) {
       if (candles.length < 15) {
         return { markers: [], total: 0, wins: 0, losses: 0, winRate: 0, lastDir: null };
       }
@@ -247,7 +252,8 @@
           }
         }
 
-        if (!inTrade && (bullCross || bearCross)) {
+        // ENTRY LOGIC: In AI Option mode, allow ONLY OPT BUY entries (no SELL entries)
+        if (!inTrade && (bullCross || (!isOptionBuyOnly && bearCross))) {
           const lookback = candles.slice(i - 5, i + 1);
           const swingLow = Math.min(...lookback.map(x => x.low));
           const swingHigh = Math.max(...lookback.map(x => x.high));
@@ -265,14 +271,16 @@
             position: isBuy ? "belowBar" : "aboveBar",
             color: isBuy ? "#18c98a" : "#f05a5a",
             shape: isBuy ? "arrowUp" : "arrowDown",
-            text: `${inTrade.type} @ ${fmt(c.close, 1)}`
+            text: `${isOptionBuyOnly ? "OPT BUY" : inTrade.type} @ ${fmt(c.close, 1)}`
           });
         }
       }
 
       const total = wins + losses;
       const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
-      const lastDir = inTrade ? inTrade.type : (fastEma[candles.length - 1] >= slowEma[candles.length - 1] ? "BUY" : "SELL");
+      const lastDir = inTrade
+        ? inTrade.type
+        : (fastEma[candles.length - 1] >= slowEma[candles.length - 1] ? "BUY" : (isOptionBuyOnly ? "WAIT" : "SELL"));
       return { markers, total, wins, losses, winRate, lastDir };
     }
 
@@ -442,7 +450,7 @@
             open: c.open, high: c.high, low: c.low, close: c.close
           }));
           candleSeries.setData(formatted);
-          const stats = computeHistoricalSignals(formatted);
+          const stats = computeHistoricalSignals(formatted, false);
           candleSeries.setMarkers(stats.markers);
           renderAccuracyCard(stats);
         }
@@ -529,7 +537,8 @@
         }));
         candleSeries.setData(formatted);
 
-        const stats = computeHistoricalSignals(formatted);
+        const isOpt = currentTab === "option";
+        const stats = computeHistoricalSignals(formatted, isOpt);
         candleSeries.setMarkers(stats.markers);
         renderAccuracyCard(stats);
 
@@ -537,9 +546,11 @@
         const { entry, sl, risk, t1: rrT1, t2: rrT2 } = calcDynamicLevels(formatted, isBull);
 
         let finalT1 = rrT1, finalT2 = rrT2;
-        let dirLabel = isBull ? "BUY / BULLISH" : "SELL / BEARISH";
+        let dirLabel = isOpt
+          ? (isBull ? "OPT BUY ACTIVE" : "WAIT / AVOID")
+          : (isBull ? "BUY / BULLISH" : "SELL / BEARISH");
 
-        if (ov && ov.source === "upstox_live" && currentTab !== "option") {
+        if (ov && ov.source === "upstox_live" && !isOpt) {
           if (isBull) {
             if (ov.resistanceHurdle1?.strike) finalT1 = ov.resistanceHurdle1.strike;
             if (ov.resistanceHurdle2?.strike) finalT2 = ov.resistanceHurdle2.strike;
@@ -556,7 +567,7 @@
         renderEPMCard(epmData, atmInfo?.atmStrike || ov?.atmStrike, item.mode || "CE");
 
         // Draw Daily EPM HIGH / EPM LOW directly on Option Chart
-        if (currentTab === "option" && epmData && formatted.length > 0) {
+        if (isOpt && epmData && formatted.length > 0) {
           const isPe = item.mode === "PE";
           const strikeMove = Number(isPe ? epmData.peExpectedMove : epmData.ceExpectedMove);
           const dayOpen = formatted[0].open;
@@ -573,8 +584,10 @@
         statusPill.textContent = "Live";
         statusPill.className = "status-pill live";
 
-        document.getElementById("biasText").textContent = isBull ? "BULLISH STRUCTURE" : "BEARISH STRUCTURE";
-        document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : "down");
+        document.getElementById("biasText").textContent = isOpt
+          ? (isBull ? "OPT BUY ACTIVE" : "WAIT / AVOID")
+          : (isBull ? "BULLISH STRUCTURE" : "BEARISH STRUCTURE");
+        document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : (isOpt ? "neu" : "down"));
         document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} | Dynamic SL: ${fmt(risk)} pts`;
 
         document.getElementById("extraTitle").textContent = `OI Hurdles — ${item.label}`;
@@ -617,7 +630,7 @@
             open: c.open, high: c.high, low: c.low, close: c.close
           }));
           candleSeries.setData(formatted);
-          const stats = computeHistoricalSignals(formatted);
+          const stats = computeHistoricalSignals(formatted, false);
           candleSeries.setMarkers(stats.markers);
           renderAccuracyCard(stats);
           const { entry, sl, risk, t1, t2 } = calcDynamicLevels(formatted, isBuy);
