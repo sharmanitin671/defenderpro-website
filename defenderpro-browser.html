@@ -27,6 +27,7 @@
       display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; flex-shrink: 0;
     }
     .left-group { display: flex; align-items: center; gap: 10px; }
+    .right-group { display: flex; align-items: center; gap: 8px; }
     .back-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 6px 10px; border-radius: 6px; font-size: 12px; text-decoration: none; white-space: nowrap;
@@ -115,7 +116,10 @@
       <button class="tab-btn" onclick="switchTab('mcx', this)">AI MCX</button>
       <button class="tab-btn" onclick="switchTab('crypto', this)">AI Crypto</button>
     </nav>
-    <div class="status-pill" id="connStatus">Connecting...</div>
+    <div class="right-group">
+      <a href="https://defenderpro-backend.onrender.com/api/upstox-login" target="_blank" class="back-btn" style="border-color: var(--yellow); color: var(--yellow);">🔑 Refresh Upstox Token</a>
+      <div class="status-pill" id="connStatus">Connecting...</div>
+    </div>
   </header>
 
   <div class="subbar">
@@ -297,7 +301,7 @@
         const raw = json.candles || [];
 
         if (!raw.length) {
-          msg.textContent = "No candle data (check Upstox daily token via /api/upstox-login).";
+          msg.textContent = "No candle data (click Refresh Upstox Token above).";
           statusPill.textContent = "Token Required";
           statusPill.className = "status-pill";
           candleSeries.setData([]);
@@ -339,7 +343,6 @@
         document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : "down");
         document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} (${currentTf})`;
 
-        // Fetch Option Verdict confirmation
         if (currentTab === "index" || currentTab === "option") {
           const ovRes = await fetch(`${API_BASE}/api/option-verdict?interval=${currentTf === "1m" ? "3m" : currentTf}`);
           const ov = await ovRes.json();
