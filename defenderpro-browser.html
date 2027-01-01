@@ -58,14 +58,14 @@
       border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); z-index: 5; pointer-events: none;
     }
     .side-panel {
-      width: 340px; background: var(--panel); border-left: 1px solid var(--border);
+      width: 355px; background: var(--panel); border-left: 1px solid var(--border);
       display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 12px; flex-shrink: 0;
     }
     .v-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .v-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 700; }
     .big-bias { font-size: 18px; font-weight: 800; }
     .up { color: var(--green); } .down { color: var(--red); } .neu { color: var(--yellow); }
-    .row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+    .row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border); gap: 8px; }
     .row:last-child { border-bottom: none; }
     .note {
       font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.02);
@@ -88,6 +88,7 @@
     <nav class="ai-tabs">
       <button class="tab-btn active" onclick="switchTab('index', this)">AI Index</button>
       <button class="tab-btn" onclick="switchTab('option', this)">AI Option</button>
+      <button class="tab-btn" onclick="switchTab('gamma', this)">⚡ Gamma Blast</button>
       <button class="tab-btn" onclick="switchTab('mcx', this)">AI MCX</button>
       <button class="tab-btn" onclick="switchTab('crypto', this)">AI Crypto</button>
     </nav>
@@ -129,21 +130,31 @@
       </div>
 
       <div class="v-card">
-        <div class="v-label">Auto-Drawn Dynamic Levels</div>
+        <div class="v-label">Historical Accuracy (Fixed Signals)</div>
+        <div id="accBody" style="font-size:12px; color:var(--muted);">Calculating from candles...</div>
+      </div>
+
+      <div class="v-card">
+        <div class="v-label">Auto-Drawn Levels (Dynamic SL + OI Targets)</div>
         <div class="row"><span style="color:var(--muted)">Direction</span><strong id="lvlDir">--</strong></div>
         <div class="row"><span style="color:var(--muted)">Entry Level</span><strong class="leg-entry" id="lvlEntry">--</strong></div>
         <div class="row"><span style="color:var(--muted)">Dynamic SL (Risk)</span><strong class="leg-sl" id="lvlSL">--</strong></div>
-        <div class="row"><span style="color:var(--muted)">Target 1 (1:2)</span><strong class="leg-tgt" id="lvlT1">--</strong></div>
-        <div class="row"><span style="color:var(--muted)">Target 2 (1:3.5)</span><strong class="leg-tgt" id="lvlT2">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 1 (OI Wall 1)</span><strong class="leg-tgt" id="lvlT1">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 2 (OI Wall 2)</span><strong class="leg-tgt" id="lvlT2">--</strong></div>
+      </div>
+
+      <div class="v-card" id="epmCard" style="display:none;">
+        <div class="v-label">EPM (Expected Price Move Today)</div>
+        <div id="epmBody" style="font-size:12px; color:var(--muted);">Loading...</div>
       </div>
 
       <div class="v-card" id="extraCard">
-        <div class="v-label" id="extraTitle">Confirmation Data</div>
+        <div class="v-label" id="extraTitle">OI Writer Hurdles</div>
         <div id="extraBody" style="font-size:12px; color:var(--muted);">Loading...</div>
       </div>
 
       <div class="note">
-        <strong>Disclaimer:</strong> The levels (Entry / SL / T1 / T2) and live data displayed on this chart are generated purely for <strong>educational and analytical purposes only</strong>. They do not constitute financial advice or buy/sell recommendations. Use your separate TradingView tab for personal drawing tools and Pine Script verification.
+        <strong>Disclaimer:</strong> The levels (Entry / SL / T1 / T2), EPM, Gamma Blast scan, and live data displayed on this chart are generated purely for <strong>educational and analytical purposes only</strong>. They do not constitute financial advice or buy/sell recommendations. Use your separate TradingView tab for personal drawing tools and Pine Script verification.
       </div>
     </aside>
   </main>
@@ -159,7 +170,16 @@
       ],
       option: [
         { label: "NIFTY ATM CE (Live)", key: "NSE_INDEX|Nifty 50", mode: "CE" },
-        { label: "NIFTY ATM PE (Live)", key: "NSE_INDEX|Nifty 50", mode: "PE" }
+        { label: "NIFTY ATM PE (Live)", key: "NSE_INDEX|Nifty 50", mode: "PE" },
+        { label: "BANKNIFTY ATM CE (Live)", key: "NSE_INDEX|Nifty Bank", mode: "CE" },
+        { label: "BANKNIFTY ATM PE (Live)", key: "NSE_INDEX|Nifty Bank", mode: "PE" },
+        { label: "SENSEX ATM CE (Live)", key: "BSE_INDEX|SENSEX", mode: "CE" },
+        { label: "SENSEX ATM PE (Live)", key: "BSE_INDEX|SENSEX", mode: "PE" }
+      ],
+      gamma: [
+        { label: "NIFTY 50 (Gamma Scan)", key: "NSE_INDEX|Nifty 50" },
+        { label: "BANK NIFTY (Gamma Scan)", key: "NSE_INDEX|Nifty Bank" },
+        { label: "SENSEX (Gamma Scan)", key: "BSE_INDEX|SENSEX" }
       ],
       mcx: [
         { label: "CRUDE OIL", key: "MCX_FO|CRUDEOIL" },
@@ -173,29 +193,110 @@
 
     let currentTab = "index";
     let currentTf = "5m";
-    let chart = null, candleSeries = null, priceLines = [];
+    let chart = null, candleSeries = null, priceLines = [], epmLines = [];
 
     const fmt = (n, d = 2) => (n !== undefined && n !== null && !isNaN(n)) ? Number(n).toLocaleString("en-IN", { maximumFractionDigits: d }) : "--";
 
-    // Calculate Dynamic Swing SL from recent candles (no fixed points)
+    function calcEMA(candles, period) {
+      const k = 2 / (period + 1);
+      const ema = [];
+      let prev = candles[0]?.close || 0;
+      for (let i = 0; i < candles.length; i++) {
+        const val = i === 0 ? candles[i].close : candles[i].close * k + prev * (1 - k);
+        ema.push(val);
+        prev = val;
+      }
+      return ema;
+    }
+
+    function computeHistoricalSignals(candles) {
+      if (candles.length < 15) {
+        return { markers: [], total: 0, wins: 0, losses: 0, winRate: 0, lastDir: null };
+      }
+      const fastEma = calcEMA(candles, 9);
+      const slowEma = calcEMA(candles, 21);
+      const markers = [];
+      let inTrade = null, wins = 0, losses = 0;
+
+      for (let i = 6; i < candles.length - 1; i++) {
+        const c = candles[i];
+        const bullCross = fastEma[i - 1] <= slowEma[i - 1] && fastEma[i] > slowEma[i];
+        const bearCross = fastEma[i - 1] >= slowEma[i - 1] && fastEma[i] < slowEma[i];
+
+        if (inTrade) {
+          let closed = false, isWin = false, exitReason = "EXIT";
+          if (inTrade.type === "BUY") {
+            if (c.low <= inTrade.sl) { closed = true; isWin = false; exitReason = "SL HIT"; }
+            else if (c.high >= inTrade.target) { closed = true; isWin = true; exitReason = "TGT HIT"; }
+            else if (bearCross) { closed = true; isWin = c.close > inTrade.entry; exitReason = "EXIT"; }
+          } else {
+            if (c.high >= inTrade.sl) { closed = true; isWin = false; exitReason = "SL HIT"; }
+            else if (c.low <= inTrade.target) { closed = true; isWin = true; exitReason = "TGT HIT"; }
+            else if (bullCross) { closed = true; isWin = c.close < inTrade.entry; exitReason = "EXIT"; }
+          }
+          if (closed) {
+            if (isWin) wins++; else losses++;
+            markers.push({
+              time: c.time,
+              position: inTrade.type === "BUY" ? "aboveBar" : "belowBar",
+              color: isWin ? "#f0b429" : "#f05a5a",
+              shape: "square",
+              text: `${exitReason} @ ${fmt(c.close, 1)}`
+            });
+            inTrade = null;
+          }
+        }
+
+        if (!inTrade && (bullCross || bearCross)) {
+          const lookback = candles.slice(i - 5, i + 1);
+          const swingLow = Math.min(...lookback.map(x => x.low));
+          const swingHigh = Math.max(...lookback.map(x => x.high));
+          const isBuy = bullCross;
+          let sl = isBuy ? swingLow : swingHigh;
+          let risk = Math.abs(c.close - sl);
+          if (risk <= 0) {
+            risk = Math.max(Math.abs(c.high - c.low), 0.5);
+            sl = isBuy ? c.close - risk : c.close + risk;
+          }
+          const target = isBuy ? c.close + risk * 2 : c.close - risk * 2;
+          inTrade = { type: isBuy ? "BUY" : "SELL", entry: c.close, sl, target, time: c.time };
+          markers.push({
+            time: c.time,
+            position: isBuy ? "belowBar" : "aboveBar",
+            color: isBuy ? "#18c98a" : "#f05a5a",
+            shape: isBuy ? "arrowUp" : "arrowDown",
+            text: `${inTrade.type} @ ${fmt(c.close, 1)}`
+          });
+        }
+      }
+
+      const total = wins + losses;
+      const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+      const lastDir = inTrade ? inTrade.type : (fastEma[candles.length - 1] >= slowEma[candles.length - 1] ? "BUY" : "SELL");
+      return { markers, total, wins, losses, winRate, lastDir };
+    }
+
+    function renderAccuracyCard(stats) {
+      document.getElementById("accBody").innerHTML = `
+        <div class="row"><span>Total Closed Trades</span><strong>${stats.total}</strong></div>
+        <div class="row"><span>Winning / Losing</span><strong><span class="up">${stats.wins} W</span> / <span class="down">${stats.losses} L</span></strong></div>
+        <div class="row"><span>Win Rate</span><strong class="${stats.winRate >= 50 ? 'up' : 'down'}">${stats.winRate}%</strong></div>
+      `;
+    }
+
     function calcDynamicLevels(candles, isBull) {
       const lookback = candles.slice(-5);
       const entry = candles[candles.length - 1].close;
       const swingLow = Math.min(...lookback.map(c => c.low));
       const swingHigh = Math.max(...lookback.map(c => c.high));
-
       let sl = isBull ? swingLow : swingHigh;
       let risk = Math.abs(entry - sl);
-      // Fallback only if entry == swing exactly (use last candle range)
       if (risk <= 0) {
         const last = candles[candles.length - 1];
         risk = Math.max(Math.abs(last.high - last.low), 0.5);
         sl = isBull ? entry - risk : entry + risk;
       }
-
-      const t1 = isBull ? entry + risk * 2 : entry - risk * 2;
-      const t2 = isBull ? entry + risk * 3.5 : entry - risk * 3.5;
-      return { entry, sl, risk, t1, t2 };
+      return { entry, sl, risk, t1: isBull ? entry + risk * 2 : entry - risk * 2, t2: isBull ? entry + risk * 3.5 : entry - risk * 3.5 };
     }
 
     function initChart() {
@@ -220,9 +321,28 @@
       priceLines = [];
     }
 
+    function clearEpmLines() {
+      epmLines.forEach(l => candleSeries.removePriceLine(l));
+      epmLines = [];
+    }
+
+    function drawEpmLines(epmHigh, epmLow) {
+      clearEpmLines();
+      if (!epmHigh || !epmLow || isNaN(epmHigh) || isNaN(epmLow)) return;
+      epmLines.push(candleSeries.createPriceLine({
+        price: Number(epmHigh.toFixed(2)), color: "#f59e0b", lineWidth: 2,
+        lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true, title: "EPM HIGH"
+      }));
+      epmLines.push(candleSeries.createPriceLine({
+        price: Number(epmLow.toFixed(2)), color: "#a855f7", lineWidth: 2,
+        lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true, title: "EPM LOW"
+      }));
+    }
+
     function drawLevels(entry, sl, risk, t1, t2, directionLabel) {
       clearPriceLines();
       const addLine = (price, color, title) => {
+        if (!price || isNaN(price)) return;
         priceLines.push(candleSeries.createPriceLine({
           price, color, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title
         }));
@@ -273,10 +393,98 @@
       const statusPill = document.getElementById("connStatus");
       msg.textContent = `Loading ${item.label} (${currentTf})...`;
 
-      if (currentTab === "crypto") {
+      if (currentTab === "gamma") {
+        document.getElementById("epmCard").style.display = "none";
+        clearEpmLines();
+        await loadGammaMode(item, msg, statusPill);
+      } else if (currentTab === "crypto") {
+        document.getElementById("epmCard").style.display = "none";
+        clearEpmLines();
         await loadCryptoMode(item, msg, statusPill);
       } else {
         await loadUpstoxMode(item, msg, statusPill);
+      }
+    }
+
+    function renderEPMCard(epm, atmStrike, modeLabel) {
+      const card = document.getElementById("epmCard");
+      const body = document.getElementById("epmBody");
+      if (!epm || !epm.ivMovePts) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      const isPe = modeLabel === "PE";
+      const strikeMove = isPe ? epm.peExpectedMove : epm.ceExpectedMove;
+      const strikeDelta = isPe ? epm.peDelta : epm.ceDelta;
+      body.innerHTML = `
+        <div class="row"><span>ATM IV</span><strong>${epm.atmIv}%</strong></div>
+        <div class="row"><span>Spot 1-Day Move (IV)</span><strong class="leg-entry">±${fmt(epm.ivMovePts)} pts</strong></div>
+        <div class="row"><span>Straddle Range (CE+PE)</span><strong>±${fmt(epm.straddleMovePts)} pts</strong></div>
+        <div class="row"><span>Expected Range</span><strong>${fmt(epm.rangeLow)} – ${fmt(epm.rangeHigh)}</strong></div>
+        <div class="row"><span>${atmStrike ? `${atmStrike} ${modeLabel || "CE"}` : "ATM Strike"} Move</span><strong class="up">~${fmt(strikeMove)} pts (Δ ${strikeDelta})</strong></div>
+      `;
+    }
+
+    async function loadGammaMode(item, msg, statusPill) {
+      try {
+        const [gRes, cRes] = await Promise.all([
+          fetch(`${API_BASE}/api/gamma-blast?instrument_key=${encodeURIComponent(item.key)}`),
+          fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(item.key)}&tf=${currentTf}`)
+        ]);
+        const g = await gRes.json();
+        const cJson = await cRes.json();
+        const raw = cJson.candles || [];
+
+        if (raw.length > 0) {
+          const formatted = raw.map(c => ({
+            time: Math.floor(c.timestamp / 1000),
+            open: c.open, high: c.high, low: c.low, close: c.close
+          }));
+          candleSeries.setData(formatted);
+          const stats = computeHistoricalSignals(formatted);
+          candleSeries.setMarkers(stats.markers);
+          renderAccuracyCard(stats);
+        }
+
+        if (g.error || !g.triggerStrike?.strike) {
+          msg.textContent = "Gamma Blast scan unavailable (check Upstox token).";
+          return;
+        }
+
+        clearPriceLines();
+        if (g.bestCall?.strike) {
+          priceLines.push(candleSeries.createPriceLine({
+            price: g.bestCall.strike, color: "#18c98a", lineWidth: 2,
+            lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: "CALL GAMMA WALL"
+          }));
+        }
+        if (g.bestPut?.strike) {
+          priceLines.push(candleSeries.createPriceLine({
+            price: g.bestPut.strike, color: "#f05a5a", lineWidth: 2,
+            lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: "PUT GAMMA WALL"
+          }));
+        }
+
+        msg.textContent = `${item.label} • Trigger: ${g.triggerStrike.strike} • ${g.blastSide}`;
+        statusPill.textContent = "Live";
+        statusPill.className = "status-pill live";
+
+        document.getElementById("biasText").textContent = g.blastSide;
+        document.getElementById("biasText").className = "big-bias " + (g.blastSide.startsWith("CALL") ? "up" : "down");
+        document.getElementById("biasSub").textContent = `Trigger Strike: ${g.triggerStrike.strike} | Spot: ${fmt(g.spotPrice)}`;
+
+        document.getElementById("extraTitle").textContent = "⚡ Gamma Blast Scanner (Zero-Hero)";
+        document.getElementById("extraBody").innerHTML = `
+          <div class="row"><span>Probability</span><strong class="up">${g.probability}</strong></div>
+          <div class="row"><span>Expected Window</span><strong class="leg-entry">${g.timeWindow}</strong></div>
+          <div class="row"><span>Blast Strike</span><strong>${g.triggerStrike.strike} (LTP: ₹${fmt(g.triggerStrike.ltp)})</strong></div>
+          <div class="row"><span>Call Gamma Wall</span><strong class="up">${g.bestCall.strike} (${g.bestCall.distPct}% away)</strong></div>
+          <div class="row"><span>Put Gamma Wall</span><strong class="down">${g.bestPut.strike} (${g.bestPut.distPct}% away)</strong></div>
+          <div class="row"><span>Net GEX</span><strong>${fmt(g.netGex, 0)}</strong></div>
+        `;
+      } catch (e) {
+        msg.textContent = "Gamma Blast error: " + e.message;
       }
     }
 
@@ -286,29 +494,32 @@
         let displayLabel = item.label;
         let atmInfo = null;
 
-        // If AI Option tab, automatically fetch live ATM CE or ATM PE contract key
         if (currentTab === "option") {
           const atmRes = await fetch(`${API_BASE}/api/option-atm?instrument_key=${encodeURIComponent(item.key)}`);
           atmInfo = await atmRes.json();
-          if (atmInfo.error || !atmInfo.atmStrike) {
-            msg.textContent = "ATM Option load failed (check Upstox token).";
-            return;
+          if (!atmInfo.error && atmInfo.atmStrike) {
+            const picked = item.mode === "PE" ? atmInfo.pe : atmInfo.ce;
+            if (picked.instrument_key) targetKey = picked.instrument_key;
+            displayLabel = `${item.label.split(" ")[0]} ${atmInfo.atmStrike} ${item.mode}`;
           }
-          const picked = item.mode === "PE" ? atmInfo.pe : atmInfo.ce;
-          targetKey = picked.instrument_key || item.key;
-          displayLabel = `NIFTY ${atmInfo.atmStrike} ${item.mode}`;
         }
 
-        const res = await fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(targetKey)}&tf=${currentTf}`);
-        const json = await res.json();
+        const [candleRes, ovRes] = await Promise.all([
+          fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(targetKey)}&tf=${currentTf}`),
+          fetch(`${API_BASE}/api/option-verdict?instrument_key=${encodeURIComponent(item.key)}`)
+        ]);
+
+        const json = await candleRes.json();
+        const ov = await ovRes.json();
         const raw = json.candles || [];
 
         if (!raw.length) {
-          msg.textContent = "No candle data (click Refresh Upstox Token above).";
+          msg.textContent = "No candle data (check Upstox token or market hours).";
           statusPill.textContent = "Token Required";
           statusPill.className = "status-pill";
           candleSeries.setData([]);
           clearPriceLines();
+          clearEpmLines();
           return;
         }
 
@@ -318,22 +529,47 @@
         }));
         candleSeries.setData(formatted);
 
-        const last = formatted[formatted.length - 1];
-        const prev = formatted[Math.max(0, formatted.length - 5)];
-        const isBull = last.close >= prev.close;
-        const { entry, sl, risk, t1, t2 } = calcDynamicLevels(formatted, isBull);
+        const stats = computeHistoricalSignals(formatted);
+        candleSeries.setMarkers(stats.markers);
+        renderAccuracyCard(stats);
 
-        drawLevels(entry, sl, risk, t1, t2, isBull ? "BUY / BULLISH" : "SELL / BEARISH");
+        const isBull = stats.lastDir === "BUY";
+        const { entry, sl, risk, t1: rrT1, t2: rrT2 } = calcDynamicLevels(formatted, isBull);
 
-        candleSeries.setMarkers([{
-          time: last.time,
-          position: isBull ? "belowBar" : "aboveBar",
-          color: isBull ? "#18c98a" : "#f05a5a",
-          shape: isBull ? "arrowUp" : "arrowDown",
-          text: isBull ? "BUY" : "SELL"
-        }]);
+        let finalT1 = rrT1, finalT2 = rrT2;
+        let dirLabel = isBull ? "BUY / BULLISH" : "SELL / BEARISH";
 
-        msg.textContent = `${displayLabel} • ${currentTf} • ${formatted.length} candles`;
+        if (ov && ov.source === "upstox_live" && currentTab !== "option") {
+          if (isBull) {
+            if (ov.resistanceHurdle1?.strike) finalT1 = ov.resistanceHurdle1.strike;
+            if (ov.resistanceHurdle2?.strike) finalT2 = ov.resistanceHurdle2.strike;
+          } else {
+            if (ov.supportWall1?.strike) finalT1 = ov.supportWall1.strike;
+            if (ov.supportWall2?.strike) finalT2 = ov.supportWall2.strike;
+          }
+          dirLabel = isBull ? "BUY / BULLISH (OI)" : "SELL / BEARISH (OI)";
+        }
+
+        drawLevels(entry, sl, risk, finalT1, finalT2, dirLabel);
+
+        const epmData = atmInfo?.epm || ov?.epm || null;
+        renderEPMCard(epmData, atmInfo?.atmStrike || ov?.atmStrike, item.mode || "CE");
+
+        // Draw Daily EPM HIGH / EPM LOW directly on Option Chart
+        if (currentTab === "option" && epmData && formatted.length > 0) {
+          const isPe = item.mode === "PE";
+          const strikeMove = Number(isPe ? epmData.peExpectedMove : epmData.ceExpectedMove);
+          const dayOpen = formatted[0].open;
+          if (strikeMove > 0 && dayOpen > 0) {
+            drawEpmLines(dayOpen + strikeMove, Math.max(0.5, dayOpen - strikeMove));
+          } else {
+            clearEpmLines();
+          }
+        } else {
+          clearEpmLines();
+        }
+
+        msg.textContent = `${displayLabel} • ${currentTf} • ${formatted.length} candles • ${stats.markers.length} signals`;
         statusPill.textContent = "Live";
         statusPill.className = "status-pill live";
 
@@ -341,19 +577,21 @@
         document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : "down");
         document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} | Dynamic SL: ${fmt(risk)} pts`;
 
-        if (currentTab === "index" || currentTab === "option") {
-          const ovRes = await fetch(`${API_BASE}/api/option-verdict?interval=${currentTf === "1m" ? "3m" : currentTf}`);
-          const ov = await ovRes.json();
-          document.getElementById("extraTitle").textContent = atmInfo ? `ATM Contract (${atmInfo.atmStrike} ${item.mode})` : "Option Chain Confirmation";
+        document.getElementById("extraTitle").textContent = `OI Hurdles — ${item.label}`;
+        if (ov && ov.source === "upstox_live") {
           document.getElementById("extraBody").innerHTML = `
-            ${atmInfo ? `<div class="row"><span>Spot Price</span><strong>${fmt(atmInfo.spotPrice)}</strong></div>` : ""}
+            <div class="row"><span>Spot / Underlying</span><strong>${fmt(ov.spotPrice)}</strong></div>
+            <div class="row"><span>Expiry</span><strong>${ov.expiry || "--"}</strong></div>
             <div class="row"><span>PCR</span><strong>${ov.pcr ?? "--"}</strong></div>
             <div class="row"><span>Dominance</span><strong>${ov.dominance ?? "--"}</strong></div>
+            <div class="row"><span>Call Hurdle 1 (T1↑)</span><strong class="down">${ov.resistanceHurdle1 ? `${ov.resistanceHurdle1.strike} (${fmt(ov.resistanceHurdle1.oi, 0)})` : "--"}</strong></div>
+            <div class="row"><span>Call Hurdle 2 (T2↑)</span><strong class="down">${ov.resistanceHurdle2 ? `${ov.resistanceHurdle2.strike} (${fmt(ov.resistanceHurdle2.oi, 0)})` : "--"}</strong></div>
+            <div class="row"><span>Put Support 1 (T1↓)</span><strong class="up">${ov.supportWall1 ? `${ov.supportWall1.strike} (${fmt(ov.supportWall1.oi, 0)})` : "--"}</strong></div>
+            <div class="row"><span>Put Support 2 (T2↓)</span><strong class="up">${ov.supportWall2 ? `${ov.supportWall2.strike} (${fmt(ov.supportWall2.oi, 0)})` : "--"}</strong></div>
             <div class="row"><span>Total CE / PE OI</span><strong>${fmt(ov.totalCeOI, 0)} / ${fmt(ov.totalPeOI, 0)}</strong></div>
           `;
         } else {
-          document.getElementById("extraTitle").textContent = "MCX Feed";
-          document.getElementById("extraBody").textContent = "Dynamic SL calculated from last 5 candles swing.";
+          document.getElementById("extraBody").innerHTML = `<div style="color:var(--yellow);">Option chain unavailable for ${item.label}: ${ov?.error || "Empty data"}</div>`;
         }
       } catch (e) {
         msg.textContent = "Backend error: " + e.message;
@@ -379,18 +617,12 @@
             open: c.open, high: c.high, low: c.low, close: c.close
           }));
           candleSeries.setData(formatted);
+          const stats = computeHistoricalSignals(formatted);
+          candleSeries.setMarkers(stats.markers);
+          renderAccuracyCard(stats);
           const { entry, sl, risk, t1, t2 } = calcDynamicLevels(formatted, isBuy);
           drawLevels(entry, sl, risk, t1, t2, isBuy ? "BUY / LONG" : d.bias === "SELL PRESSURE" ? "SELL / SHORT" : "NEUTRAL");
-
-          const last = formatted[formatted.length - 1];
-          candleSeries.setMarkers([{
-            time: last.time,
-            position: isBuy ? "belowBar" : "aboveBar",
-            color: isBuy ? "#18c98a" : "#f05a5a",
-            shape: isBuy ? "arrowUp" : "arrowDown",
-            text: isBuy ? "BUY" : d.bias === "SELL PRESSURE" ? "SELL" : "HOLD"
-          }]);
-          msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles ($${fmt(entry)})`;
+          msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles • ${stats.markers.length} signals`;
           document.getElementById("biasSub").textContent = `Live Price: $${fmt(entry)} | Dynamic SL: ${fmt(risk)} pts`;
         } else {
           candleSeries.setData([]);
@@ -401,7 +633,6 @@
         statusPill.className = "status-pill live";
         document.getElementById("biasText").textContent = d.bias || "NEUTRAL";
         document.getElementById("biasText").className = "big-bias " + (isBuy ? "up" : d.bias === "SELL PRESSURE" ? "down" : "neu");
-
         document.getElementById("extraTitle").textContent = "Delta Orderbook Flow";
         document.getElementById("extraBody").innerHTML = `
           <div class="row"><span>Buy / Sell Pressure</span><strong>${d.bidPct ?? 50}% / ${d.askPct ?? 50}%</strong></div>
