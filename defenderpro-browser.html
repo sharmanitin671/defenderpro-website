@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Defender Pro — AI Institutional Terminal</title>
+  <title>Defender Pro — Live Levels & Signal Verifier</title>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
       --bg: #081219;
@@ -23,9 +24,9 @@
     /* Top Bar */
     .topbar {
       height: 56px; background: var(--panel); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; flex-shrink: 0;
     }
-    .left-group { display: flex; align-items: center; gap: 12px; }
+    .left-group { display: flex; align-items: center; gap: 10px; }
     .back-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 6px 10px; border-radius: 6px; font-size: 12px; text-decoration: none; white-space: nowrap;
@@ -34,74 +35,70 @@
     .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
     .brand span { color: var(--green); }
 
-    .ai-tabs { display: flex; gap: 8px; overflow-x: auto; }
+    .ai-tabs { display: flex; gap: 6px; overflow-x: auto; }
     .tab-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600;
+      padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600;
       cursor: pointer; transition: 0.15s; white-space: nowrap;
     }
     .tab-btn:hover { color: var(--text); border-color: var(--cyan); }
     .tab-btn.active { background: rgba(24, 201, 138, 0.14); color: var(--green); border-color: var(--green); }
 
-    .split-btn {
-      background: var(--cyan); color: #05161c; border: none; padding: 8px 12px;
-      border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    .status-pill {
+      font-size: 11px; padding: 5px 10px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
     }
-    .split-btn:hover { opacity: 0.9; }
+    .status-pill.live { color: var(--green); border-color: rgba(24, 201, 138, 0.45); }
+
+    /* Sub-toolbar (Symbol + Timeframe) */
+    .subbar {
+      background: #0a161f; border-bottom: 1px solid var(--border);
+      padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; flex-shrink: 0;
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, .tf-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .tf-btn.active { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+    .levels-legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; flex-wrap: wrap; }
+    .leg-entry { color: var(--cyan); }
+    .leg-sl { color: var(--red); }
+    .leg-tgt { color: var(--green); }
 
     /* Workspace */
     .workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
-    .chart-wrap { flex: 1; background: #0a141c; min-width: 0; }
-    #tv_chart_container { width: 100%; height: 100%; }
-
-    /* Side AI Verdict Drawer */
-    .verdict-drawer {
-      width: 380px; background: var(--panel); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 12px;
-      transition: width 0.2s ease, padding 0.2s ease; flex-shrink: 0;
+    .chart-area { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #081219; position: relative; }
+    #lw_chart { flex: 1; width: 100%; height: 100%; }
+    .chart-overlay-msg {
+      position: absolute; top: 12px; left: 12px; background: rgba(13, 28, 38, 0.85);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); z-index: 5;
+      pointer-events: none;
     }
-    .verdict-drawer.closed { width: 0; padding: 0; overflow: hidden; border-left: none; }
 
-    .drawer-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-    .drawer-title { font-size: 15px; font-weight: 700; color: var(--cyan); }
-    .close-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 2px 8px; border-radius: 4px; cursor: pointer; }
-
-    .v-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
-    .v-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 600; }
-    .momentum-box { display: flex; justify-content: space-between; align-items: center; }
-    .mom-val { font-size: 19px; font-weight: 700; }
+    /* Side Verifier Panel */
+    .side-panel {
+      width: 340px; background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 12px; flex-shrink: 0;
+    }
+    .v-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .v-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 700; }
+    .big-bias { font-size: 18px; font-weight: 800; }
     .up { color: var(--green); }
     .down { color: var(--red); }
     .neu { color: var(--yellow); }
-
-    .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-    .b-up { background: rgba(24,201,138,0.16); color: var(--green); }
-    .b-down { background: rgba(240,90,90,0.16); color: var(--red); }
-    .b-neu { background: rgba(240,180,41,0.16); color: var(--yellow); }
-
     .row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
     .row:last-child { border-bottom: none; }
-
-    /* Interval Pills for Option Tab */
-    .interval-bar { display: flex; gap: 6px; margin-bottom: 8px; }
-    .int-pill {
-      font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer;
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-    }
-    .int-pill.active { border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
-
-    .gamma-alert {
-      background: rgba(240, 180, 41, 0.1); border: 1px solid rgba(240, 180, 41, 0.4);
-      border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--yellow); line-height: 1.4;
-    }
-
     .note {
       font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.02);
       border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; line-height: 1.45;
     }
 
-    @media (max-width: 820px) {
-      .verdict-drawer { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; width: 330px; box-shadow: -8px 0 24px rgba(0,0,0,0.65); }
+    @media (max-width: 860px) {
+      .workspace { flex-direction: column; }
+      .chart-area { height: 55vh; flex: none; }
+      .side-panel { width: 100%; border-left: none; border-top: 1px solid var(--border); flex: 1; }
     }
   </style>
 </head>
@@ -113,231 +110,296 @@
       <div class="brand">DEFENDER <span>PRO</span></div>
     </div>
     <nav class="ai-tabs">
-      <button class="tab-btn active" onclick="openTab('index', this)">AI Index</button>
-      <button class="tab-btn" onclick="openTab('option', this)">AI Option</button>
-      <button class="tab-btn" onclick="openTab('crypto', this)">AI Crypto</button>
-      <button class="tab-btn" onclick="openTab('forex', this)">AI Forex</button>
+      <button class="tab-btn active" onclick="switchTab('index', this)">AI Index</button>
+      <button class="tab-btn" onclick="switchTab('option', this)">AI Option</button>
+      <button class="tab-btn" onclick="switchTab('mcx', this)">AI MCX</button>
+      <button class="tab-btn" onclick="switchTab('crypto', this)">AI Crypto</button>
     </nav>
-    <button class="split-btn" onclick="launchSplitMode()">Open My TV (Split) ↗</button>
+    <div class="status-pill" id="connStatus">Connecting...</div>
   </header>
 
+  <div class="subbar">
+    <div class="ctrl-group">
+      <select id="symbolSelect" onchange="onSymbolChange()"></select>
+      <div id="tfGroup" style="display:flex; gap:4px;">
+        <button class="tf-btn" onclick="setTf('1m', this)">1m</button>
+        <button class="tf-btn" onclick="setTf('3m', this)">3m</button>
+        <button class="tf-btn active" onclick="setTf('5m', this)">5m</button>
+        <button class="tf-btn" onclick="setTf('15m', this)">15m</button>
+      </div>
+    </div>
+    <div class="levels-legend">
+      <span class="leg-entry">● Entry: <span id="legEntry">--</span></span>
+      <span class="leg-sl">● SL: <span id="legSL">--</span></span>
+      <span class="leg-tgt">● T1: <span id="legT1">--</span></span>
+      <span class="leg-tgt">● T2: <span id="legT2">--</span></span>
+    </div>
+  </div>
+
   <main class="workspace">
-    <section class="chart-wrap">
-      <div id="tv_chart_container"></div>
+    <section class="chart-area">
+      <div class="chart-overlay-msg" id="chartMsg">Loading live candles...</div>
+      <div id="lw_chart"></div>
     </section>
 
-    <aside class="verdict-drawer" id="verdictDrawer">
-      <div class="drawer-head">
-        <span class="drawer-title" id="vTitle">AI Index Verdict</span>
-        <button class="close-btn" onclick="closeDrawer()">✕</button>
+    <aside class="side-panel" id="sidePanel">
+      <div class="v-card">
+        <div class="v-label">Signal Verifier Status</div>
+        <div class="big-bias neu" id="biasText">WAITING</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px;" id="biasSub">Fetching live market feed...</div>
       </div>
-      <div id="drawerBody" style="display:flex; flex-direction:column; gap:12px;">
-        <div class="note">Connecting to live backend...</div>
+
+      <div class="v-card">
+        <div class="v-label">Auto-Drawn Chart Levels</div>
+        <div class="row"><span style="color:var(--muted)">Direction</span><strong id="lvlDir">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Entry Level</span><strong class="leg-entry" id="lvlEntry">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Stop Loss (SL)</span><strong class="leg-sl" id="lvlSL">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 1 (T1)</span><strong class="leg-tgt" id="lvlT1">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 2 (T2)</span><strong class="leg-tgt" id="lvlT2">--</strong></div>
+      </div>
+
+      <div class="v-card" id="extraCard">
+        <div class="v-label" id="extraTitle">Confirmation Data</div>
+        <div id="extraBody" style="font-size:12px; color:var(--muted);">Loading...</div>
+      </div>
+
+      <div class="note">
+        <strong>Note:</strong> Chart par sirf live Backend Data + auto-levels (Entry / SL / T1 / T2) dikh rahe hain. Apne drawing tools aur Pine Script ke liye alag TradingView tab use karein.
       </div>
     </aside>
   </main>
 
-  <script src="https://s3.tradingview.com/tv.js"></script>
   <script>
     const API_BASE = "https://defenderpro-backend.onrender.com";
-    let currentTab = 'index';
-    let currentInterval = '5m';
-    let refreshTimer = null;
 
-    const symbolMap = {
-      index: 'NSE:NIFTY',
-      option: 'NSE:NIFTY',
-      crypto: 'BINANCE:BTCUSDT',
-      forex: 'OANDA:XAUUSD'
+    const tabSymbols = {
+      index: [
+        { label: "NIFTY 50", key: "NSE_INDEX|Nifty 50", slPts: 12 },
+        { label: "BANK NIFTY", key: "NSE_INDEX|Nifty Bank", slPts: 35 },
+        { label: "SENSEX", key: "BSE_INDEX|SENSEX", slPts: 40 }
+      ],
+      option: [
+        { label: "NIFTY ATM CE (Search Live)", key: "NSE_INDEX|Nifty 50", slPts: 10, mode: "CE" },
+        { label: "NIFTY ATM PE (Search Live)", key: "NSE_INDEX|Nifty 50", slPts: 10, mode: "PE" }
+      ],
+      mcx: [
+        { label: "CRUDE OIL", key: "MCX_FO|CRUDEOIL", slPts: 25 },
+        { label: "MCX GOLD", key: "MCX_FO|GOLD", slPts: 60 }
+      ],
+      crypto: [
+        { label: "BTCUSD (Delta Live)", key: "BTCUSD", slPts: 180 },
+        { label: "ETHUSD (Delta Live)", key: "ETHUSD", slPts: 12 }
+      ]
     };
+
+    let currentTab = "index";
+    let currentTf = "5m";
+    let chart = null;
+    let candleSeries = null;
+    let priceLines = [];
+    let refreshTimer = null;
 
     const fmt = (n, d = 2) => (n !== undefined && n !== null && !isNaN(n)) ? Number(n).toLocaleString("en-IN", { maximumFractionDigits: d }) : "--";
 
-    function loadTVChart(symbol) {
-      document.getElementById('tv_chart_container').innerHTML = '';
-      new TradingView.widget({
-        autosize: true,
-        symbol: symbol,
-        interval: '5',
-        timezone: 'Asia/Kolkata',
-        theme: 'dark',
-        style: '1',
-        locale: 'en',
-        enable_publishing: false,
-        hide_side_toolbar: false,
-        allow_symbol_change: true,
-        container_id: 'tv_chart_container'
+    function initChart() {
+      const container = document.getElementById("lw_chart");
+      chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: "#081219" }, textColor: "#9eb4c2" },
+        grid: { vertLines: { color: "#122430" }, horzLines: { color: "#122430" } },
+        timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#1d3544" },
+        rightPriceScale: { borderColor: "#1d3544" },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal }
+      });
+
+      candleSeries = chart.addCandlestickSeries({
+        upColor: "#18c98a", downColor: "#f05a5a",
+        borderVisible: false, wickUpColor: "#18c98a", wickDownColor: "#f05a5a"
+      });
+
+      window.addEventListener("resize", () => {
+        chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
       });
     }
 
-    function setOptInterval(iv) {
-      currentInterval = iv;
-      renderDrawer('option');
+    function clearPriceLines() {
+      priceLines.forEach(l => candleSeries.removePriceLine(l));
+      priceLines = [];
     }
 
-    async function renderDrawer(key) {
-      const body = document.getElementById('drawerBody');
-      const title = document.getElementById('vTitle');
+    function drawLevels(entry, sl, t1, t2, directionLabel) {
+      clearPriceLines();
+      const addLine = (price, color, title) => {
+        const line = candleSeries.createPriceLine({
+          price, color, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed,
+          axisLabelVisible: true, title
+        });
+        priceLines.push(line);
+      };
+      addLine(entry, "#22d3ee", "ENTRY");
+      addLine(sl, "#f05a5a", "SL");
+      addLine(t1, "#18c98a", "T1");
+      addLine(t2, "#10b981", "T2");
 
-      if (key === 'index') {
-        title.textContent = 'AI Index (Live Overview)';
-        try {
-          const res = await fetch(`${API_BASE}/api/market-overview`);
-          const data = await res.json();
-          const n = data.nifty || { price: 0, change: 0, bias: 'Neutral' };
-          const b = data.banknifty || { price: 0, change: 0, bias: 'Neutral' };
-          const s = data.sensex || { price: 0, change: 0, bias: 'Neutral' };
-          const isUp = (n.bias || '').toLowerCase().includes('bull');
-          const isDown = (n.bias || '').toLowerCase().includes('bear');
-          const cls = isUp ? 'up' : isDown ? 'down' : 'neu';
-          const bcls = isUp ? 'b-up' : isDown ? 'b-down' : 'b-neu';
+      document.getElementById("legEntry").textContent = fmt(entry);
+      document.getElementById("legSL").textContent = fmt(sl);
+      document.getElementById("legT1").textContent = fmt(t1);
+      document.getElementById("legT2").textContent = fmt(t2);
 
-          body.innerHTML = `
-            <div class="v-card">
-              <div class="v-label">NIFTY 50 Verdict</div>
-              <div class="momentum-box">
-                <div class="mom-val ${cls}">${n.bias.toUpperCase()}</div>
-                <span class="badge ${bcls}">${n.change >= 0 ? '+' : ''}${Number(n.change).toFixed(2)}%</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-                Live LTP: <strong style="color:var(--text)">${fmt(n.price)}</strong>
-              </div>
-            </div>
+      document.getElementById("lvlDir").textContent = directionLabel;
+      document.getElementById("lvlEntry").textContent = fmt(entry);
+      document.getElementById("lvlSL").textContent = fmt(sl);
+      document.getElementById("lvlT1").textContent = fmt(t1);
+      document.getElementById("lvlT2").textContent = fmt(t2);
+    }
 
-            <div class="v-card">
-              <div class="v-label">Index Snapshot</div>
-              <div class="row"><span style="color:var(--muted)">NIFTY 50</span><strong>${fmt(n.price)} (${n.change >= 0 ? '+' : ''}${n.change}%)</strong></div>
-              <div class="row"><span style="color:var(--muted)">BANK NIFTY</span><strong>${fmt(b.price)} (${b.change >= 0 ? '+' : ''}${b.change}%)</strong></div>
-              <div class="row"><span style="color:var(--muted)">SENSEX</span><strong>${fmt(s.price)} (${s.change >= 0 ? '+' : ''}${s.change}%)</strong></div>
-            </div>
-            <div class="note">Connected to <strong>Direct Data Feed</strong> • Updated ${new Date().toLocaleTimeString()}</div>
-          `;
-        } catch (err) {
-          body.innerHTML = `<div class="note" style="color:var(--red);">Backend error: ${err.message}</div>`;
-        }
-      }
+    function populateSymbols() {
+      const sel = document.getElementById("symbolSelect");
+      sel.innerHTML = tabSymbols[currentTab].map((s, i) => `<option value="${i}">${s.label}</option>`).join("");
+    }
 
-      if (key === 'option') {
-        title.textContent = 'AI Option (Live PCR + OI)';
-        try {
-          const res = await fetch(`${API_BASE}/api/option-verdict?interval=${currentInterval}`);
-          const d = await res.json();
-          const isPut = (d.dominance || '').includes('PUT');
-          const isCall = (d.dominance || '').includes('CALL');
-          const cls = isPut ? 'up' : isCall ? 'down' : 'neu';
-          const bcls = isPut ? 'b-up' : isCall ? 'b-down' : 'b-neu';
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      populateSymbols();
+      loadCurrentData();
+    }
 
-          body.innerHTML = `
-            <div class="v-card">
-              <div class="v-label">Call / Put Writer Dominance</div>
-              <div class="interval-bar">
-                ${['3m','5m','15m'].map(iv => `<span class="int-pill ${currentInterval===iv?'active':''}" onclick="setOptInterval('${iv}')">${iv}</span>`).join('')}
-              </div>
-              <div class="momentum-box">
-                <div class="mom-val ${cls}">${d.dominance || 'NEUTRAL'}</div>
-                <span class="badge ${bcls}">PCR ${d.pcr ?? '--'}</span>
-              </div>
-            </div>
+    function setTf(tf, btn) {
+      currentTf = tf;
+      document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadCurrentData();
+    }
 
-            <div class="v-card">
-              <div class="v-label">Live Open Interest Summary</div>
-              <div class="row"><span style="color:var(--muted)">Total CE OI</span><strong>${fmt(d.totalCeOI, 0)}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Total PE OI</span><strong>${fmt(d.totalPeOI, 0)}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Strikes Loaded</span><strong>${d.strikesCount ?? '--'}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Feed Source</span><strong>${d.source || '--'}</strong></div>
-            </div>
-            <div class="note">Updated ${new Date().toLocaleTimeString()} via <code>/api/option-verdict</code></div>
-          `;
-        } catch (err) {
-          body.innerHTML = `<div class="note" style="color:var(--red);">Option verdict error: ${err.message}</div>`;
-        }
-      }
+    function onSymbolChange() {
+      loadCurrentData();
+    }
 
-      if (key === 'crypto') {
-        title.textContent = 'AI Crypto (Delta Exchange Live)';
-        try {
-          const res = await fetch(`${API_BASE}/api/crypto?symbol=BTCUSD`);
-          const d = await res.json();
-          const isBuy = d.bias === 'BUY PRESSURE';
-          const isSell = d.bias === 'SELL PRESSURE';
-          const cls = isBuy ? 'up' : isSell ? 'down' : 'neu';
-          const bcls = isBuy ? 'b-up' : isSell ? 'b-down' : 'b-neu';
+    async function loadCurrentData() {
+      const idx = Number(document.getElementById("symbolSelect").value || 0);
+      const item = tabSymbols[currentTab][idx];
+      const msg = document.getElementById("chartMsg");
+      const statusPill = document.getElementById("connStatus");
+      msg.textContent = `Loading ${item.label} (${currentTf})...`;
 
-          body.innerHTML = `
-            <div class="v-card">
-              <div class="v-label">Delta Exchange Order Flow</div>
-              <div class="momentum-box">
-                <div class="mom-val ${cls}">${d.bias || 'NEUTRAL'}</div>
-                <span class="badge ${bcls}">$${fmt(d.price)}</span>
-              </div>
-            </div>
-
-            <div class="v-card">
-              <div class="v-label">Orderbook & Perps Metrics</div>
-              <div class="row"><span style="color:var(--muted)">Bid / Ask Imbalance</span><strong><span class="up">${d.bidPct ?? 0}%</span> / <span class="down">${d.askPct ?? 0}%</span></strong></div>
-              <div class="row"><span style="color:var(--muted)">Top Bid</span><strong class="up">${d.topBid ?? '--'}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Top Ask</span><strong class="down">${d.topAsk ?? '--'}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Open Interest</span><strong>${fmt(d.openInterest, 0)}</strong></div>
-              <div class="row"><span style="color:var(--muted)">Funding Rate</span><strong>${d.fundingRate !== undefined ? Number(d.fundingRate).toFixed(6) : '--'}</strong></div>
-            </div>
-            <div class="note">Live from <strong>Delta Exchange</strong> • Updated ${new Date().toLocaleTimeString()}</div>
-          `;
-        } catch (err) {
-          body.innerHTML = `<div class="note" style="color:var(--red);">Crypto feed error: ${err.message}</div>`;
-        }
-      }
-
-      if (key === 'forex') {
-        title.textContent = 'AI Forex (XAUUSD Overview)';
-        try {
-          const res = await fetch(`${API_BASE}/api/market-overview`);
-          const data = await res.json();
-          const x = data.xauusd || { price: 0, change: 0, bias: 'Range', source: 'preview' };
-          body.innerHTML = `
-            <div class="v-card">
-              <div class="v-label">XAUUSD Flow Momentum</div>
-              <div class="momentum-box">
-                <div class="mom-val neu">${(x.bias || 'RANGE').toUpperCase()}</div>
-                <span class="badge b-neu">${x.change >= 0 ? '+' : ''}${Number(x.change).toFixed(2)}%</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-                Reference Price: <strong style="color:var(--text)">${fmt(x.price)}</strong>
-              </div>
-            </div>
-            <div class="note"><strong>Note:</strong> Spot XAUUSD ka real-time order flow free API mein nahi milta; iske liye MT5 bridge ya paid futures/tick feed connect hoga.</div>
-          `;
-        } catch (err) {
-          body.innerHTML = `<div class="note" style="color:var(--red);">Forex feed error: ${err.message}</div>`;
-        }
+      if (currentTab === "crypto") {
+        await loadCryptoMode(item, msg, statusPill);
+      } else {
+        await loadUpstoxMode(item, msg, statusPill);
       }
     }
 
-    function openTab(key, btn) {
-      currentTab = key;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('verdictDrawer').classList.remove('closed');
-      renderDrawer(key);
-      loadTVChart(symbolMap[key]);
+    async function loadUpstoxMode(item, msg, statusPill) {
+      try {
+        const res = await fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(item.key)}&tf=${currentTf}`);
+        const json = await res.json();
+        const raw = json.candles || [];
 
-      if (refreshTimer) clearInterval(refreshTimer);
-      refreshTimer = setInterval(() => renderDrawer(currentTab), 10000);
+        if (!raw.length) {
+          msg.textContent = "No candle data (check Upstox daily token via /api/upstox-login).";
+          statusPill.textContent = "Token Required";
+          statusPill.className = "status-pill";
+          candleSeries.setData([]);
+          clearPriceLines();
+          return;
+        }
+
+        const formatted = raw.map(c => ({
+          time: Math.floor(c.timestamp / 1000),
+          open: c.open, high: c.high, low: c.low, close: c.close
+        }));
+        candleSeries.setData(formatted);
+
+        const last = formatted[formatted.length - 1];
+        const prev = formatted[Math.max(0, formatted.length - 5)];
+        const isBull = last.close >= prev.close;
+        const slDist = item.slPts || 12;
+
+        const entry = last.close;
+        const sl = isBull ? entry - slDist : entry + slDist;
+        const t1 = isBull ? entry + slDist * 2 : entry - slDist * 2;
+        const t2 = isBull ? entry + slDist * 3.5 : entry - slDist * 3.5;
+
+        drawLevels(entry, sl, t1, t2, isBull ? "CALL / BULLISH" : "PUT / BEARISH");
+
+        candleSeries.setMarkers([{
+          time: last.time,
+          position: isBull ? "belowBar" : "aboveBar",
+          color: isBull ? "#18c98a" : "#f05a5a",
+          shape: isBull ? "arrowUp" : "arrowDown",
+          text: isBull ? "CALL" : "PUT"
+        }]);
+
+        msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles`;
+        statusPill.textContent = "Live";
+        statusPill.className = "status-pill live";
+
+        document.getElementById("biasText").textContent = isBull ? "CALL SIDE SAFE" : "PUT SIDE SAFE";
+        document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : "down");
+        document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} (${currentTf})`;
+
+        // Fetch Option Verdict confirmation
+        if (currentTab === "index" || currentTab === "option") {
+          const ovRes = await fetch(`${API_BASE}/api/option-verdict?interval=${currentTf === "1m" ? "3m" : currentTf}`);
+          const ov = await ovRes.json();
+          document.getElementById("extraTitle").textContent = "Option Chain Confirmation";
+          document.getElementById("extraBody").innerHTML = `
+            <div class="row"><span>PCR</span><strong>${ov.pcr ?? "--"}</strong></div>
+            <div class="row"><span>Dominance</span><strong>${ov.dominance ?? "--"}</strong></div>
+            <div class="row"><span>Total CE OI</span><strong>${fmt(ov.totalCeOI, 0)}</strong></div>
+            <div class="row"><span>Total PE OI</span><strong>${fmt(ov.totalPeOI, 0)}</strong></div>
+          `;
+        } else {
+          document.getElementById("extraTitle").textContent = "MCX Feed";
+          document.getElementById("extraBody").textContent = "Levels auto-calculated from latest candles.";
+        }
+      } catch (e) {
+        msg.textContent = "Backend error: " + e.message;
+        statusPill.textContent = "Offline";
+        statusPill.className = "status-pill";
+      }
     }
 
-    function closeDrawer() {
-      document.getElementById('verdictDrawer').classList.add('closed');
+    async function loadCryptoMode(item, msg, statusPill) {
+      try {
+        const res = await fetch(`${API_BASE}/api/crypto?symbol=${encodeURIComponent(item.key)}`);
+        const d = await res.json();
+        const isBuy = d.bias === "BUY PRESSURE";
+        const slDist = item.slPts || 150;
+        const entry = Number(d.price || 0);
+        const sl = isBuy ? entry - slDist : entry + slDist;
+        const t1 = isBuy ? entry + slDist * 2 : entry - slDist * 2;
+        const t2 = isBuy ? entry + slDist * 3.5 : entry - slDist * 3.5;
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        candleSeries.setData([{ time: nowSec, open: entry, high: entry * 1.001, low: entry * 0.999, close: entry }]);
+        drawLevels(entry, sl, t1, t2, isBuy ? "BUY / LONG" : "SELL / SHORT");
+
+        msg.textContent = `${item.label} • Live Delta Exchange ($${fmt(entry)})`;
+        statusPill.textContent = "Live";
+        statusPill.className = "status-pill live";
+
+        document.getElementById("biasText").textContent = d.bias || "NEUTRAL";
+        document.getElementById("biasText").className = "big-bias " + (isBuy ? "up" : d.bias === "SELL PRESSURE" ? "down" : "neu");
+        document.getElementById("biasSub").textContent = `Live Price: $${fmt(entry)}`;
+
+        document.getElementById("extraTitle").textContent = "Delta Orderbook Flow";
+        document.getElementById("extraBody").innerHTML = `
+          <div class="row"><span>Buy / Sell Pressure</span><strong>${d.bidPct ?? 0}% / ${d.askPct ?? 0}%</strong></div>
+          <div class="row"><span>Top Bid</span><strong class="up">${d.topBid ?? "--"}</strong></div>
+          <div class="row"><span>Top Ask</span><strong class="down">${d.topAsk ?? "--"}</strong></div>
+          <div class="row"><span>Open Interest</span><strong>${fmt(d.openInterest, 0)}</strong></div>
+        `;
+      } catch (e) {
+        msg.textContent = "Crypto error: " + e.message;
+      }
     }
 
-    function launchSplitMode() {
-      const sym = symbolMap[currentTab];
-      const tvUrl = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(sym)}`;
-      const w = screen.availWidth;
-      const h = screen.availHeight;
-      window.open(tvUrl, 'MyTradingView', `left=0,top=0,width=${Math.floor(w * 0.72)},height=${h},resizable=yes,scrollbars=yes`);
-      document.getElementById('verdictDrawer').classList.remove('closed');
-    }
-
-    openTab('index', document.querySelector('.tab-btn.active'));
+    initChart();
+    populateSymbols();
+    loadCurrentData();
+    refreshTimer = setInterval(loadCurrentData, 15000);
   </script>
 </body>
 </html>
