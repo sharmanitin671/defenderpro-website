@@ -25,7 +25,7 @@
     }
     .brand { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
     .brand span { color: var(--accent); }
-    .status-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+    .status-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); display: inline-block; }
     .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
     .dot.err { background: var(--red); }
@@ -35,13 +35,15 @@
     }
     .btn:hover { border-color: var(--accent); }
     .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-token { border-color: var(--amber); color: var(--amber); }
+    .btn-token:hover { border-color: #fbbf24; color: #fbbf24; }
     .section-title { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 20px 0 10px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 16px; display: flex; flex-direction: column; gap: 8px;
     }
-    .card-label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .card-label { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .price { font-size: 24px; font-weight: 700; }
     .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
     .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #1e293b; color: var(--muted); }
@@ -50,6 +52,7 @@
     .neutral { color: var(--amber); }
     .badge.bull { background: rgba(0, 208, 132, 0.14); color: var(--green); }
     .badge.bear { background: rgba(255, 77, 109, 0.14); color: var(--red); }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
     .bar-wrap { width: 100%; height: 10px; background: var(--red); border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .bar-fill { height: 100%; background: var(--green); transition: width 0.3s ease; }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
@@ -65,7 +68,8 @@
         <span class="dot" id="conn-dot"></span>
         <span id="conn-text">Connecting...</span>
         <span id="last-updated"></span>
-        <a href="defenderpro-browser.html" class="btn">Open Chart Browser</a>
+        <a href="https://defenderpro-backend.onrender.com/api/upstox-login" target="_blank" class="btn btn-token">🔑 Refresh Upstox Token</a>
+        <a href="defenderpro-browser.html" class="btn">Open Levels Browser</a>
         <button class="btn" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
@@ -96,11 +100,6 @@
         <div class="card-label"><span>ETHUSD</span><span class="badge" id="eth-bias">--</span></div>
         <div class="price" id="eth-price">--</div>
         <div class="row"><span>24h Change</span><span id="eth-change">--</span></div>
-      </div>
-      <div class="card">
-        <div class="card-label"><span>XAUUSD (Gold)</span><span class="badge" id="xau-bias">--</span></div>
-        <div class="price" id="xau-price">--</div>
-        <div class="row"><span>Change</span><span id="xau-change">--</span></div>
       </div>
     </div>
 
@@ -193,7 +192,6 @@
       applyCard("sensex", data.sensex);
       applyCard("btc", data.btcusd);
       applyCard("eth", data.ethusd);
-      applyCard("xau", data.xauusd);
     }
 
     async function loadCryptoFlow() {
@@ -215,10 +213,20 @@
 
     async function loadOptionVerdict() {
       const res = await fetch(`${API_BASE}/api/option-verdict?interval=${currentInterval}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = await res.json();
-      document.getElementById("option-pcr").textContent = d.pcr ?? "--";
+      const d = await res.json().catch(() => ({}));
       const domEl = document.getElementById("option-dominance");
+
+      if (!res.ok || d.source === "upstox_error") {
+        document.getElementById("option-pcr").textContent = "--";
+        domEl.textContent = "Token Expired";
+        domEl.className = "badge warn";
+        document.getElementById("option-ce-oi").textContent = "--";
+        document.getElementById("option-pe-oi").textContent = "--";
+        document.getElementById("option-source").textContent = "Click Refresh Upstox Token";
+        return;
+      }
+
+      document.getElementById("option-pcr").textContent = d.pcr ?? "--";
       domEl.textContent = d.dominance || "--";
       domEl.className = "badge " + ((d.dominance || "").includes("PUT") ? "bull" : (d.dominance || "").includes("CALL") ? "bear" : "");
       document.getElementById("option-ce-oi").textContent = fmt(d.totalCeOI, 0);
@@ -240,12 +248,17 @@
     }
 
     async function refreshAll() {
-      try {
-        await Promise.all([loadMarketOverview(), loadCryptoFlow(), loadOptionVerdict()]);
+      const results = await Promise.allSettled([
+        loadMarketOverview(),
+        loadCryptoFlow(),
+        loadOptionVerdict()
+      ]);
+
+      const anyLive = results.some(r => r.status === "fulfilled");
+      if (anyLive) {
         setConn("live", "Live");
         document.getElementById("last-updated").textContent = "Updated " + new Date().toLocaleTimeString();
-      } catch (e) {
-        console.error(e);
+      } else {
         setConn("err", "Backend Error");
       }
     }
