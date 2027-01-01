@@ -93,7 +93,7 @@
     .row:last-child { border-bottom: none; }
     .note {
       font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.02);
-      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; line-height: 1.45;
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; line-height: 1.5;
     }
 
     @media (max-width: 860px) {
@@ -168,7 +168,7 @@
       </div>
 
       <div class="note">
-        <strong>Note:</strong> Chart par sirf live Backend Data + auto-levels (Entry / SL / T1 / T2) dikh rahe hain. Apne drawing tools aur Pine Script ke liye alag TradingView tab use karein.
+        <strong>Disclaimer:</strong> The levels (Entry / SL / T1 / T2) and live data displayed on this chart are generated purely for <strong>educational and analytical purposes only</strong>. They do not constitute financial advice or buy/sell recommendations. Use your separate TradingView tab for personal drawing tools and Pine Script verification.
       </div>
     </aside>
   </main>
@@ -366,20 +366,52 @@
 
     async function loadCryptoMode(item, msg, statusPill) {
       try {
-        const res = await fetch(`${API_BASE}/api/crypto?symbol=${encodeURIComponent(item.key)}`);
-        const d = await res.json();
+        const [flowRes, candlesRes] = await Promise.all([
+          fetch(`${API_BASE}/api/crypto?symbol=${encodeURIComponent(item.key)}`),
+          fetch(`${API_BASE}/api/crypto-candles?symbol=${encodeURIComponent(item.key)}&tf=${currentTf}`)
+        ]);
+        const d = await flowRes.json();
+        const cJson = await candlesRes.json();
+        const rawCandles = cJson.candles || [];
+
         const isBuy = d.bias === "BUY PRESSURE";
         const slDist = item.slPts || 150;
-        const entry = Number(d.price || 0);
+        const entry = Number(d.price || (rawCandles.length ? rawCandles[rawCandles.length - 1].close : 0));
         const sl = isBuy ? entry - slDist : entry + slDist;
         const t1 = isBuy ? entry + slDist * 2 : entry - slDist * 2;
         const t2 = isBuy ? entry + slDist * 3.5 : entry - slDist * 3.5;
 
-        const nowSec = Math.floor(Date.now() / 1000);
-        candleSeries.setData([{ time: nowSec, open: entry, high: entry * 1.001, low: entry * 0.999, close: entry }]);
-        drawLevels(entry, sl, t1, t2, isBuy ? "BUY / LONG" : "SELL / SHORT");
+        if (rawCandles.length > 0) {
+          const formatted = rawCandles.map(c => ({
+            time: Math.floor(c.timestamp / 1000),
+            open: c.open, high: c.high, low: c.low, close: c.close
+          }));
+          candleSeries.setData(formatted);
+          const last = formatted[formatted.length - 1];
+          candleSeries.setMarkers([{
+            time: last.time,
+            position: isBuy ? "belowBar" : "aboveBar",
+            color: isBuy ? "#18c98a" : "#f05a5a",
+            shape: isBuy ? "arrowUp" : "arrowDown",
+            text: isBuy ? "BUY" : d.bias === "SELL PRESSURE" ? "SELL" : "HOLD"
+          }]);
+          msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles ($${fmt(entry)})`;
+        } else if (entry > 0) {
+          const istSec = Math.floor((d.timestamp || Date.now() + 19800000) / 1000);
+          candleSeries.setData([{ time: istSec, open: entry, high: entry * 1.001, low: entry * 0.999, close: entry }]);
+          candleSeries.setMarkers([]);
+          msg.textContent = `${item.label} • Live Delta Exchange ($${fmt(entry)})`;
+        } else {
+          candleSeries.setData([]);
+          msg.textContent = "No crypto data available.";
+        }
 
-        msg.textContent = `${item.label} • Live Delta Exchange ($${fmt(entry)})`;
+        if (entry > 0) {
+          drawLevels(entry, sl, t1, t2, isBuy ? "BUY / LONG" : d.bias === "SELL PRESSURE" ? "SELL / SHORT" : "NEUTRAL");
+        } else {
+          clearPriceLines();
+        }
+
         statusPill.textContent = "Live";
         statusPill.className = "status-pill live";
 
@@ -389,13 +421,15 @@
 
         document.getElementById("extraTitle").textContent = "Delta Orderbook Flow";
         document.getElementById("extraBody").innerHTML = `
-          <div class="row"><span>Buy / Sell Pressure</span><strong>${d.bidPct ?? 0}% / ${d.askPct ?? 0}%</strong></div>
+          <div class="row"><span>Buy / Sell Pressure</span><strong>${d.bidPct ?? 50}% / ${d.askPct ?? 50}%</strong></div>
           <div class="row"><span>Top Bid</span><strong class="up">${d.topBid ?? "--"}</strong></div>
           <div class="row"><span>Top Ask</span><strong class="down">${d.topAsk ?? "--"}</strong></div>
           <div class="row"><span>Open Interest</span><strong>${fmt(d.openInterest, 0)}</strong></div>
         `;
       } catch (e) {
         msg.textContent = "Crypto error: " + e.message;
+        statusPill.textContent = "Offline";
+        statusPill.className = "status-pill";
       }
     }
 
