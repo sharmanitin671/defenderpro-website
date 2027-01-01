@@ -7,27 +7,17 @@
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root {
-      --bg: #081219;
-      --panel: #0d1c26;
-      --card: #102430;
-      --border: #1d3544;
-      --text: #e6f0f5;
-      --muted: #829cad;
-      --green: #18c98a;
-      --red: #f05a5a;
-      --yellow: #f0b429;
-      --cyan: #22d3ee;
+      --bg: #081219; --panel: #0d1c26; --card: #102430; --border: #1d3544;
+      --text: #e6f0f5; --muted: #829cad; --green: #18c98a; --red: #f05a5a;
+      --yellow: #f0b429; --cyan: #22d3ee;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-
-    /* Top Bar */
     .topbar {
       height: 56px; background: var(--panel); border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 10px; flex-shrink: 0;
     }
-    .left-group { display: flex; align-items: center; gap: 10px; }
-    .right-group { display: flex; align-items: center; gap: 8px; }
+    .left-group, .right-group { display: flex; align-items: center; gap: 8px; }
     .back-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
       padding: 6px 10px; border-radius: 6px; font-size: 12px; text-decoration: none; white-space: nowrap;
@@ -35,23 +25,18 @@
     .back-btn:hover { border-color: var(--green); color: var(--green); }
     .brand { font-size: 16px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
     .brand span { color: var(--green); }
-
     .ai-tabs { display: flex; gap: 6px; overflow-x: auto; }
     .tab-btn {
       background: var(--card); border: 1px solid var(--border); color: var(--muted);
-      padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: 0.15s; white-space: nowrap;
+      padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .tab-btn:hover { color: var(--text); border-color: var(--cyan); }
     .tab-btn.active { background: rgba(24, 201, 138, 0.14); color: var(--green); border-color: var(--green); }
-
     .status-pill {
       font-size: 11px; padding: 5px 10px; border-radius: 999px;
       background: var(--card); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
     }
     .status-pill.live { color: var(--green); border-color: rgba(24, 201, 138, 0.45); }
-
-    /* Sub-toolbar (Symbol + Timeframe) */
     .subbar {
       background: #0a161f; border-bottom: 1px solid var(--border);
       padding: 8px 14px; display: flex; align-items: center; justify-content: space-between;
@@ -64,21 +49,14 @@
     }
     .tf-btn.active { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
     .levels-legend { display: flex; gap: 12px; font-size: 12px; font-weight: 600; flex-wrap: wrap; }
-    .leg-entry { color: var(--cyan); }
-    .leg-sl { color: var(--red); }
-    .leg-tgt { color: var(--green); }
-
-    /* Workspace */
+    .leg-entry { color: var(--cyan); } .leg-sl { color: var(--red); } .leg-tgt { color: var(--green); }
     .workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
     .chart-area { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #081219; position: relative; }
     #lw_chart { flex: 1; width: 100%; height: 100%; }
     .chart-overlay-msg {
       position: absolute; top: 12px; left: 12px; background: rgba(13, 28, 38, 0.85);
-      border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); z-index: 5;
-      pointer-events: none;
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--muted); z-index: 5; pointer-events: none;
     }
-
-    /* Side Verifier Panel */
     .side-panel {
       width: 340px; background: var(--panel); border-left: 1px solid var(--border);
       display: flex; flex-direction: column; overflow-y: auto; padding: 14px; gap: 12px; flex-shrink: 0;
@@ -86,16 +64,13 @@
     .v-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .v-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; font-weight: 700; }
     .big-bias { font-size: 18px; font-weight: 800; }
-    .up { color: var(--green); }
-    .down { color: var(--red); }
-    .neu { color: var(--yellow); }
+    .up { color: var(--green); } .down { color: var(--red); } .neu { color: var(--yellow); }
     .row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
     .row:last-child { border-bottom: none; }
     .note {
       font-size: 11px; color: var(--muted); background: rgba(255,255,255,0.02);
       border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; line-height: 1.5;
     }
-
     @media (max-width: 860px) {
       .workspace { flex-direction: column; }
       .chart-area { height: 55vh; flex: none; }
@@ -154,12 +129,12 @@
       </div>
 
       <div class="v-card">
-        <div class="v-label">Auto-Drawn Chart Levels</div>
+        <div class="v-label">Auto-Drawn Dynamic Levels</div>
         <div class="row"><span style="color:var(--muted)">Direction</span><strong id="lvlDir">--</strong></div>
         <div class="row"><span style="color:var(--muted)">Entry Level</span><strong class="leg-entry" id="lvlEntry">--</strong></div>
-        <div class="row"><span style="color:var(--muted)">Stop Loss (SL)</span><strong class="leg-sl" id="lvlSL">--</strong></div>
-        <div class="row"><span style="color:var(--muted)">Target 1 (T1)</span><strong class="leg-tgt" id="lvlT1">--</strong></div>
-        <div class="row"><span style="color:var(--muted)">Target 2 (T2)</span><strong class="leg-tgt" id="lvlT2">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Dynamic SL (Risk)</span><strong class="leg-sl" id="lvlSL">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 1 (1:2)</span><strong class="leg-tgt" id="lvlT1">--</strong></div>
+        <div class="row"><span style="color:var(--muted)">Target 2 (1:3.5)</span><strong class="leg-tgt" id="lvlT2">--</strong></div>
       </div>
 
       <div class="v-card" id="extraCard">
@@ -178,32 +153,50 @@
 
     const tabSymbols = {
       index: [
-        { label: "NIFTY 50", key: "NSE_INDEX|Nifty 50", slPts: 12 },
-        { label: "BANK NIFTY", key: "NSE_INDEX|Nifty Bank", slPts: 35 },
-        { label: "SENSEX", key: "BSE_INDEX|SENSEX", slPts: 40 }
+        { label: "NIFTY 50", key: "NSE_INDEX|Nifty 50" },
+        { label: "BANK NIFTY", key: "NSE_INDEX|Nifty Bank" },
+        { label: "SENSEX", key: "BSE_INDEX|SENSEX" }
       ],
       option: [
-        { label: "NIFTY ATM CE (Search Live)", key: "NSE_INDEX|Nifty 50", slPts: 10, mode: "CE" },
-        { label: "NIFTY ATM PE (Search Live)", key: "NSE_INDEX|Nifty 50", slPts: 10, mode: "PE" }
+        { label: "NIFTY ATM CE (Live)", key: "NSE_INDEX|Nifty 50", mode: "CE" },
+        { label: "NIFTY ATM PE (Live)", key: "NSE_INDEX|Nifty 50", mode: "PE" }
       ],
       mcx: [
-        { label: "CRUDE OIL", key: "MCX_FO|CRUDEOIL", slPts: 25 },
-        { label: "MCX GOLD", key: "MCX_FO|GOLD", slPts: 60 }
+        { label: "CRUDE OIL", key: "MCX_FO|CRUDEOIL" },
+        { label: "MCX GOLD", key: "MCX_FO|GOLD" }
       ],
       crypto: [
-        { label: "BTCUSD (Delta Live)", key: "BTCUSD", slPts: 180 },
-        { label: "ETHUSD (Delta Live)", key: "ETHUSD", slPts: 12 }
+        { label: "BTCUSD (Delta Live)", key: "BTCUSD" },
+        { label: "ETHUSD (Delta Live)", key: "ETHUSD" }
       ]
     };
 
     let currentTab = "index";
     let currentTf = "5m";
-    let chart = null;
-    let candleSeries = null;
-    let priceLines = [];
-    let refreshTimer = null;
+    let chart = null, candleSeries = null, priceLines = [];
 
     const fmt = (n, d = 2) => (n !== undefined && n !== null && !isNaN(n)) ? Number(n).toLocaleString("en-IN", { maximumFractionDigits: d }) : "--";
+
+    // Calculate Dynamic Swing SL from recent candles (no fixed points)
+    function calcDynamicLevels(candles, isBull) {
+      const lookback = candles.slice(-5);
+      const entry = candles[candles.length - 1].close;
+      const swingLow = Math.min(...lookback.map(c => c.low));
+      const swingHigh = Math.max(...lookback.map(c => c.high));
+
+      let sl = isBull ? swingLow : swingHigh;
+      let risk = Math.abs(entry - sl);
+      // Fallback only if entry == swing exactly (use last candle range)
+      if (risk <= 0) {
+        const last = candles[candles.length - 1];
+        risk = Math.max(Math.abs(last.high - last.low), 0.5);
+        sl = isBull ? entry - risk : entry + risk;
+      }
+
+      const t1 = isBull ? entry + risk * 2 : entry - risk * 2;
+      const t2 = isBull ? entry + risk * 3.5 : entry - risk * 3.5;
+      return { entry, sl, risk, t1, t2 };
+    }
 
     function initChart() {
       const container = document.getElementById("lw_chart");
@@ -214,12 +207,9 @@
         rightPriceScale: { borderColor: "#1d3544" },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal }
       });
-
       candleSeries = chart.addCandlestickSeries({
-        upColor: "#18c98a", downColor: "#f05a5a",
-        borderVisible: false, wickUpColor: "#18c98a", wickDownColor: "#f05a5a"
+        upColor: "#18c98a", downColor: "#f05a5a", borderVisible: false, wickUpColor: "#18c98a", wickDownColor: "#f05a5a"
       });
-
       window.addEventListener("resize", () => {
         chart.applyOptions({ width: container.clientWidth, height: container.clientHeight });
       });
@@ -230,28 +220,26 @@
       priceLines = [];
     }
 
-    function drawLevels(entry, sl, t1, t2, directionLabel) {
+    function drawLevels(entry, sl, risk, t1, t2, directionLabel) {
       clearPriceLines();
       const addLine = (price, color, title) => {
-        const line = candleSeries.createPriceLine({
-          price, color, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed,
-          axisLabelVisible: true, title
-        });
-        priceLines.push(line);
+        priceLines.push(candleSeries.createPriceLine({
+          price, color, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title
+        }));
       };
       addLine(entry, "#22d3ee", "ENTRY");
-      addLine(sl, "#f05a5a", "SL");
+      addLine(sl, "#f05a5a", `SL (${fmt(risk)} pts)`);
       addLine(t1, "#18c98a", "T1");
       addLine(t2, "#10b981", "T2");
 
       document.getElementById("legEntry").textContent = fmt(entry);
-      document.getElementById("legSL").textContent = fmt(sl);
+      document.getElementById("legSL").textContent = `${fmt(sl)} (${fmt(risk)} pts)`;
       document.getElementById("legT1").textContent = fmt(t1);
       document.getElementById("legT2").textContent = fmt(t2);
 
       document.getElementById("lvlDir").textContent = directionLabel;
       document.getElementById("lvlEntry").textContent = fmt(entry);
-      document.getElementById("lvlSL").textContent = fmt(sl);
+      document.getElementById("lvlSL").textContent = `${fmt(sl)} (${fmt(risk)} pts)`;
       document.getElementById("lvlT1").textContent = fmt(t1);
       document.getElementById("lvlT2").textContent = fmt(t2);
     }
@@ -276,9 +264,7 @@
       loadCurrentData();
     }
 
-    function onSymbolChange() {
-      loadCurrentData();
-    }
+    function onSymbolChange() { loadCurrentData(); }
 
     async function loadCurrentData() {
       const idx = Number(document.getElementById("symbolSelect").value || 0);
@@ -296,7 +282,24 @@
 
     async function loadUpstoxMode(item, msg, statusPill) {
       try {
-        const res = await fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(item.key)}&tf=${currentTf}`);
+        let targetKey = item.key;
+        let displayLabel = item.label;
+        let atmInfo = null;
+
+        // If AI Option tab, automatically fetch live ATM CE or ATM PE contract key
+        if (currentTab === "option") {
+          const atmRes = await fetch(`${API_BASE}/api/option-atm?instrument_key=${encodeURIComponent(item.key)}`);
+          atmInfo = await atmRes.json();
+          if (atmInfo.error || !atmInfo.atmStrike) {
+            msg.textContent = "ATM Option load failed (check Upstox token).";
+            return;
+          }
+          const picked = item.mode === "PE" ? atmInfo.pe : atmInfo.ce;
+          targetKey = picked.instrument_key || item.key;
+          displayLabel = `NIFTY ${atmInfo.atmStrike} ${item.mode}`;
+        }
+
+        const res = await fetch(`${API_BASE}/api/candles?instrument_key=${encodeURIComponent(targetKey)}&tf=${currentTf}`);
         const json = await res.json();
         const raw = json.candles || [];
 
@@ -318,44 +321,39 @@
         const last = formatted[formatted.length - 1];
         const prev = formatted[Math.max(0, formatted.length - 5)];
         const isBull = last.close >= prev.close;
-        const slDist = item.slPts || 12;
+        const { entry, sl, risk, t1, t2 } = calcDynamicLevels(formatted, isBull);
 
-        const entry = last.close;
-        const sl = isBull ? entry - slDist : entry + slDist;
-        const t1 = isBull ? entry + slDist * 2 : entry - slDist * 2;
-        const t2 = isBull ? entry + slDist * 3.5 : entry - slDist * 3.5;
-
-        drawLevels(entry, sl, t1, t2, isBull ? "CALL / BULLISH" : "PUT / BEARISH");
+        drawLevels(entry, sl, risk, t1, t2, isBull ? "BUY / BULLISH" : "SELL / BEARISH");
 
         candleSeries.setMarkers([{
           time: last.time,
           position: isBull ? "belowBar" : "aboveBar",
           color: isBull ? "#18c98a" : "#f05a5a",
           shape: isBull ? "arrowUp" : "arrowDown",
-          text: isBull ? "CALL" : "PUT"
+          text: isBull ? "BUY" : "SELL"
         }]);
 
-        msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles`;
+        msg.textContent = `${displayLabel} • ${currentTf} • ${formatted.length} candles`;
         statusPill.textContent = "Live";
         statusPill.className = "status-pill live";
 
-        document.getElementById("biasText").textContent = isBull ? "CALL SIDE SAFE" : "PUT SIDE SAFE";
+        document.getElementById("biasText").textContent = isBull ? "BULLISH STRUCTURE" : "BEARISH STRUCTURE";
         document.getElementById("biasText").className = "big-bias " + (isBull ? "up" : "down");
-        document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} (${currentTf})`;
+        document.getElementById("biasSub").textContent = `Last Close: ${fmt(entry)} | Dynamic SL: ${fmt(risk)} pts`;
 
         if (currentTab === "index" || currentTab === "option") {
           const ovRes = await fetch(`${API_BASE}/api/option-verdict?interval=${currentTf === "1m" ? "3m" : currentTf}`);
           const ov = await ovRes.json();
-          document.getElementById("extraTitle").textContent = "Option Chain Confirmation";
+          document.getElementById("extraTitle").textContent = atmInfo ? `ATM Contract (${atmInfo.atmStrike} ${item.mode})` : "Option Chain Confirmation";
           document.getElementById("extraBody").innerHTML = `
+            ${atmInfo ? `<div class="row"><span>Spot Price</span><strong>${fmt(atmInfo.spotPrice)}</strong></div>` : ""}
             <div class="row"><span>PCR</span><strong>${ov.pcr ?? "--"}</strong></div>
             <div class="row"><span>Dominance</span><strong>${ov.dominance ?? "--"}</strong></div>
-            <div class="row"><span>Total CE OI</span><strong>${fmt(ov.totalCeOI, 0)}</strong></div>
-            <div class="row"><span>Total PE OI</span><strong>${fmt(ov.totalPeOI, 0)}</strong></div>
+            <div class="row"><span>Total CE / PE OI</span><strong>${fmt(ov.totalCeOI, 0)} / ${fmt(ov.totalPeOI, 0)}</strong></div>
           `;
         } else {
           document.getElementById("extraTitle").textContent = "MCX Feed";
-          document.getElementById("extraBody").textContent = "Levels auto-calculated from latest candles.";
+          document.getElementById("extraBody").textContent = "Dynamic SL calculated from last 5 candles swing.";
         }
       } catch (e) {
         msg.textContent = "Backend error: " + e.message;
@@ -373,13 +371,7 @@
         const d = await flowRes.json();
         const cJson = await candlesRes.json();
         const rawCandles = cJson.candles || [];
-
         const isBuy = d.bias === "BUY PRESSURE";
-        const slDist = item.slPts || 150;
-        const entry = Number(d.price || (rawCandles.length ? rawCandles[rawCandles.length - 1].close : 0));
-        const sl = isBuy ? entry - slDist : entry + slDist;
-        const t1 = isBuy ? entry + slDist * 2 : entry - slDist * 2;
-        const t2 = isBuy ? entry + slDist * 3.5 : entry - slDist * 3.5;
 
         if (rawCandles.length > 0) {
           const formatted = rawCandles.map(c => ({
@@ -387,6 +379,9 @@
             open: c.open, high: c.high, low: c.low, close: c.close
           }));
           candleSeries.setData(formatted);
+          const { entry, sl, risk, t1, t2 } = calcDynamicLevels(formatted, isBuy);
+          drawLevels(entry, sl, risk, t1, t2, isBuy ? "BUY / LONG" : d.bias === "SELL PRESSURE" ? "SELL / SHORT" : "NEUTRAL");
+
           const last = formatted[formatted.length - 1];
           candleSeries.setMarkers([{
             time: last.time,
@@ -396,28 +391,16 @@
             text: isBuy ? "BUY" : d.bias === "SELL PRESSURE" ? "SELL" : "HOLD"
           }]);
           msg.textContent = `${item.label} • ${currentTf} • ${formatted.length} candles ($${fmt(entry)})`;
-        } else if (entry > 0) {
-          const istSec = Math.floor((d.timestamp || Date.now() + 19800000) / 1000);
-          candleSeries.setData([{ time: istSec, open: entry, high: entry * 1.001, low: entry * 0.999, close: entry }]);
-          candleSeries.setMarkers([]);
-          msg.textContent = `${item.label} • Live Delta Exchange ($${fmt(entry)})`;
+          document.getElementById("biasSub").textContent = `Live Price: $${fmt(entry)} | Dynamic SL: ${fmt(risk)} pts`;
         } else {
           candleSeries.setData([]);
-          msg.textContent = "No crypto data available.";
-        }
-
-        if (entry > 0) {
-          drawLevels(entry, sl, t1, t2, isBuy ? "BUY / LONG" : d.bias === "SELL PRESSURE" ? "SELL / SHORT" : "NEUTRAL");
-        } else {
-          clearPriceLines();
+          msg.textContent = "No crypto candles available.";
         }
 
         statusPill.textContent = "Live";
         statusPill.className = "status-pill live";
-
         document.getElementById("biasText").textContent = d.bias || "NEUTRAL";
         document.getElementById("biasText").className = "big-bias " + (isBuy ? "up" : d.bias === "SELL PRESSURE" ? "down" : "neu");
-        document.getElementById("biasSub").textContent = `Live Price: $${fmt(entry)}`;
 
         document.getElementById("extraTitle").textContent = "Delta Orderbook Flow";
         document.getElementById("extraBody").innerHTML = `
@@ -428,15 +411,13 @@
         `;
       } catch (e) {
         msg.textContent = "Crypto error: " + e.message;
-        statusPill.textContent = "Offline";
-        statusPill.className = "status-pill";
       }
     }
 
     initChart();
     populateSymbols();
     loadCurrentData();
-    refreshTimer = setInterval(loadCurrentData, 15000);
+    setInterval(loadCurrentData, 15000);
   </script>
 </body>
 </html>
