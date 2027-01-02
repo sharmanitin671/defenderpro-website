@@ -174,7 +174,7 @@
         layout: { background: { color: "#081219" }, textColor: "#9eb4c2" },
         grid: { vertLines: { color: "#122430" }, horzLines: { color: "#122430" } },
         timeScale: { timeVisible: true, secondsVisible: false, borderColor: "#1d3544" },
-        rightPriceScale: { borderColor: "#1d3544" },
+        rightPriceScale: { borderColor: "#1d3544", autoScale: true },
       });
       candleSeries = chart.addCandlestickSeries({
         upColor: "#18c98a", downColor: "#f05a5a", borderVisible: false, wickUpColor: "#18c98a", wickDownColor: "#f05a5a"
@@ -185,8 +185,14 @@
     function clearOverlays() {
       priceLines.forEach(l => candleSeries.removePriceLine(l));
       priceLines = [];
+      candleSeries.setMarkers([]);
       if (lineSeries1) { chart.removeSeries(lineSeries1); lineSeries1 = null; }
       if (lineSeries2) { chart.removeSeries(lineSeries2); lineSeries2 = null; }
+    }
+
+    function resetScale() {
+      chart.priceScale("right").applyOptions({ autoScale: true });
+      chart.timeScale().fitContent();
     }
 
     function addLine(price, color, title, style = LightweightCharts.LineStyle.Dashed) {
@@ -224,7 +230,8 @@
       currentTf = tf;
       document.querySelectorAll(".tf-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      renderChart();
+      if (currentModule === "crypto") loadCrypto();
+      else renderChart();
     }
 
     function setChartMode(mode) {
@@ -314,6 +321,7 @@
           lineSeries2 = chart.addLineSeries({ color: "#f05a5a", lineWidth: 2, title: "CE OI Chg" });
           lineSeries1.setData(hist.map(x => ({ time: x.time, value: x.peChg })));
           lineSeries2.setData(hist.map(x => ({ time: x.time, value: x.ceChg })));
+          resetScale();
         }
         return;
       }
@@ -339,7 +347,6 @@
       candleSeries.setData(formatted);
 
       if (!isOpt) {
-        // Index / MCX Chart: draw pure OI Levels
         titleEl.textContent = `${currentSymbol.label} — Index/Futures Chart (OI Walls + Max Pain + GEX)`;
         legEl.textContent = `Red = Call Wall | Green = Put Wall | Yellow = Max Pain`;
         if (d.resistance1?.strike) addLine(d.resistance1.strike, "#f05a5a", "CALL WALL 1");
@@ -349,9 +356,7 @@
         if (d.maxPain) addLine(d.maxPain, "#f0b429", "MAX PAIN", LightweightCharts.LineStyle.Dotted);
         if (d.bestCallGex?.strike) addLine(d.bestCallGex.strike, "#22d3ee", "CALL GEX", LightweightCharts.LineStyle.Dotted);
         if (d.bestPutGex?.strike) addLine(d.bestPutGex.strike, "#a855f7", "PUT GEX", LightweightCharts.LineStyle.Dotted);
-        candleSeries.setMarkers([]);
       } else {
-        // Option Chart (BUY ONLY + Dynamic Swing SL + EPM High/Low visual lines)
         const isConfirmed = (chartMode === "CE" && d.confluence.finalVerdict === "CALL") || (chartMode === "PE" && d.confluence.finalVerdict === "PUT");
         titleEl.textContent = `${currentSymbol.label} ${d.atmStrike} ${chartMode} — Option Execution Chart`;
         legEl.textContent = isConfirmed ? `CONFIRMED (${chartMode} SIDE)` : `WAIT (No 4/5 Confluence)`;
@@ -361,14 +366,11 @@
         const swingLow = Math.min(...lookback.map(x => x.low));
         const risk = Math.max(last.close - swingLow, 1);
 
-        // Draw Entry / Dynamic SL / Target ONLY when confirmed, EPM always visual
         if (isConfirmed) {
           addLine(last.close, "#22d3ee", "OPT BUY ENTRY");
           addLine(swingLow, "#f05a5a", `SL (${fmt(risk)} pts)`);
           addLine(last.close + risk * 2, "#18c98a", "T1");
           candleSeries.setMarkers([{ time: last.time, position: "belowBar", color: "#18c98a", shape: "arrowUp", text: `OPT BUY @ ${fmt(last.close, 1)}` }]);
-        } else {
-          candleSeries.setMarkers([]);
         }
 
         // EPM HIGH / EPM LOW — visual only (calculated from current day's open / close)
@@ -385,6 +387,7 @@
           }
         }
       }
+      resetScale();
     }
 
     async function loadCrypto() {
@@ -399,12 +402,16 @@
         pill.className = "status-pill live";
         clearOverlays();
         const raw = cj.candles || [];
-        if (raw.length > 0) candleSeries.setData(raw.map(c => ({ time: Math.floor(c.timestamp / 1000), open: c.open, high: c.high, low: c.low, close: c.close })));
+        if (raw.length > 0) {
+          candleSeries.setData(raw.map(c => ({ time: Math.floor(c.timestamp / 1000), open: c.open, high: c.high, low: c.low, close: c.close })));
+          resetScale();
+        }
         const badge = document.getElementById("confBadge");
         badge.className = "conf-badge " + (d.bias === "BUY PRESSURE" ? "call" : d.bias === "SELL PRESSURE" ? "put" : "wait");
         badge.textContent = d.bias || "NEUTRAL";
         document.getElementById("confSub").textContent = `${currentSymbol.label}: $${fmt(d.price)} | Bid ${d.bidPct}% / Ask ${d.askPct}%`;
         document.getElementById("chartTitle").textContent = `${currentSymbol.label} — Delta Orderbook Live Chart`;
+        document.getElementById("chartLegend").textContent = `Delta Exchange 24/7 Live Flow (Bid ${d.bidPct}% / Ask ${d.askPct}%)`;
         document.getElementById("auditorsList").innerHTML = `
           <div class="auditor-row"><div class="aud-info"><div class="aud-name">Orderbook Pressure</div><div class="aud-detail">Bid ${d.bidPct}% / Ask ${d.askPct}%</div></div><span class="badge ${d.bias === 'BUY PRESSURE' ? 'CALL' : d.bias === 'SELL PRESSURE' ? 'PUT' : 'WAIT'}">${d.bias}</span></div>
           <div class="auditor-row"><div class="aud-info"><div class="aud-name">Top Bid / Ask</div><div class="aud-detail">${d.topBid} / ${d.topAsk}</div></div></div>
