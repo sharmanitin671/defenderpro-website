@@ -371,13 +371,17 @@
           candleSeries.setMarkers([]);
         }
 
-        // EPM HIGH / EPM LOW — visual only
+        // EPM HIGH / EPM LOW — visual only (calculated from current day's open / close)
         if (d.epm) {
           const strikeMove = Number(chartMode === "PE" ? d.epm.peExpectedMove : d.epm.ceExpectedMove);
-          const dayOpen = formatted[0].open;
-          if (strikeMove > 0 && dayOpen > 0) {
-            addLine(dayOpen + strikeMove, "#f59e0b", "EPM HIGH", LightweightCharts.LineStyle.Dotted);
-            addLine(Math.max(0.5, dayOpen - strikeMove), "#a855f7", "EPM LOW", LightweightCharts.LineStyle.Dotted);
+          const lastPrice = formatted[formatted.length - 1].close;
+          const lastDate = new Date(formatted[formatted.length - 1].time * 1000).toDateString();
+          const todayFirstCandle = formatted.find(c => new Date(c.time * 1000).toDateString() === lastDate);
+          const basePrice = todayFirstCandle ? todayFirstCandle.open : lastPrice;
+
+          if (strikeMove > 0 && basePrice > 0) {
+            addLine(basePrice + strikeMove, "#f59e0b", "EPM HIGH", LightweightCharts.LineStyle.Dotted);
+            addLine(Math.max(0.5, basePrice - strikeMove), "#a855f7", "EPM LOW", LightweightCharts.LineStyle.Dotted);
           }
         }
       }
